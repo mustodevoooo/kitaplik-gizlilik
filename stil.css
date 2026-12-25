@@ -1,24 +1,30 @@
 /* Kitaplık sitesinin ortak stili.
-   Renkler uygulamanın kendi paletinden alındı; açık ve koyu tema
-   cihazın ayarını izliyor. */
+   Palet App Store ekran görüntülerinden alındı: sıcak gri zemin,
+   turuncu vurgu, serif başlıklar. Açık ve koyu tema cihazı izliyor. */
 
 :root {
-  --zemin: #ffffff;
-  --metin: #17171a;
-  --soluk: #5c5c66;
-  --cizgi: #e4e4e9;
-  --vurgu: #0a0a0b;
-  --kart: #fafafb;
+  --zemin: #faf8f6;
+  --kart: #f2ede8;
+  --metin: #1a1613;
+  --soluk: #6b625a;
+  --cizgi: #e6ded6;
+  --vurgu: #b0652f;
+  --vurgu-zemin: #1a1613;
+  --vurgu-yazi: #faf8f6;
+  --golge: 0 1px 2px rgba(26, 22, 19, .05), 0 8px 24px rgba(26, 22, 19, .06);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --zemin: #101012;
-    --metin: #f7f4f0;
-    --soluk: #a0a0aa;
-    --cizgi: #2a2a30;
-    --vurgu: #f7f4f0;
-    --kart: #17171a;
+    --zemin: #141211;
+    --kart: #1d1a17;
+    --metin: #f4efea;
+    --soluk: #a2978d;
+    --cizgi: #2c2723;
+    --vurgu: #d9924f;
+    --vurgu-zemin: #f4efea;
+    --vurgu-yazi: #141211;
+    --golge: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
   }
 }
 
@@ -30,20 +36,27 @@ body {
   color: var(--metin);
   font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-main { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
 
-h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .4rem; letter-spacing: -.02em; }
+/* Başlıklar serif: ekran görüntülerindeki yazı karakterine yakın. */
+h1, h2, h3 {
+  font-family: ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .4rem; }
 
 h2 {
-  font-size: 1.15rem; margin: 2.6rem 0 .7rem;
-  padding-top: 1.4rem; border-top: 1px solid var(--cizgi);
-  letter-spacing: -.01em;
+  font-size: 1.3rem; margin: 2.8rem 0 .8rem;
+  padding-top: 1.5rem; border-top: 1px solid var(--cizgi);
 }
 h2:first-of-type { border-top: 0; padding-top: 0; }
 
-h3 { font-size: 1rem; margin: 1.6rem 0 .4rem; }
+h3 { font-size: 1.05rem; margin: 1.7rem 0 .4rem; }
 
 .tarih { color: var(--soluk); font-size: .9rem; margin: 0 0 2.2rem; }
 
@@ -52,62 +65,97 @@ ul { padding-left: 1.15rem; }
 li { margin: .35rem 0; }
 
 .not {
-  background: color-mix(in srgb, var(--metin) 4%, transparent);
-  border-left: 3px solid var(--cizgi);
-  padding: .9rem 1.1rem; border-radius: 0 6px 6px 0; margin: 1.2rem 0;
-  color: var(--soluk); font-size: .94rem;
+  background: var(--kart);
+  border-left: 3px solid var(--vurgu);
+  padding: 1rem 1.2rem; border-radius: 0 8px 8px 0; margin: 1.3rem 0;
+  color: var(--soluk); font-size: .95rem;
 }
+.not strong { color: var(--metin); }
 
 a { color: var(--vurgu); text-underline-offset: 3px; }
+a:hover { opacity: .8; }
 
 table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
-th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
+th, td { text-align: left; padding: .6rem .6rem; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
 th { color: var(--soluk); font-weight: 600; }
 
-/* Sayfalar arası gezinme: her sayfanın en üstünde aynı sırada. */
+/* ---- Üst menü ---- */
+
 .ustmenu {
   border-bottom: 1px solid var(--cizgi);
-  padding: .9rem 1.25rem;
-  display: flex; gap: 1.1rem; flex-wrap: wrap;
+  padding: .85rem 1.25rem;
+  display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap;
   max-width: 46rem; margin: 0 auto;
   font-size: .93rem;
 }
-.ustmenu a { color: var(--soluk); text-decoration: none; }
-.ustmenu a:hover { color: var(--metin); text-decoration: underline; }
+.ustmenu .marka {
+  display: flex; align-items: center; gap: .55rem;
+  margin-right: auto; text-decoration: none; color: var(--metin);
+  font-family: ui-serif, Georgia, serif; font-size: 1.1rem; font-weight: 600;
+}
+.ustmenu .marka img { width: 26px; height: 26px; border-radius: 6px; display: block; }
+.ustmenu a:not(.marka) { color: var(--soluk); text-decoration: none; }
+.ustmenu a:not(.marka):hover { color: var(--metin); }
 .ustmenu a.secili { color: var(--metin); font-weight: 600; }
-.ustmenu .ad { font-weight: 700; color: var(--metin); margin-right: auto; }
 
 footer {
-  margin-top: 3.5rem; padding-top: 1.4rem; border-top: 1px solid var(--cizgi);
+  margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--cizgi);
   color: var(--soluk); font-size: .88rem;
 }
 footer a { color: var(--soluk); }
 
 /* ---- Yalnızca ana sayfa ---- */
 
-.giris { padding: 1rem 0 .5rem; }
-.giris h1 { font-size: 2.4rem; }
+.giris { text-align: center; padding: 2.5rem 0 1rem; }
+.giris img.logo {
+  width: 84px; height: 84px; border-radius: 19px;
+  box-shadow: var(--golge); margin-bottom: 1.4rem;
+}
+.giris h1 { font-size: 2.7rem; margin-bottom: .5rem; }
 .giris .slogan {
-  font-size: 1.15rem; color: var(--soluk);
-  margin: .6rem 0 1.8rem; max-width: 34rem;
+  font-size: 1.2rem; color: var(--soluk); line-height: 1.5;
+  margin: 0 auto 2rem; max-width: 30rem;
 }
 
 .indir {
   display: inline-block;
-  background: var(--metin); color: var(--zemin);
-  text-decoration: none; font-weight: 600;
-  padding: .7rem 1.4rem; border-radius: 10px;
+  background: var(--vurgu-zemin); color: var(--vurgu-yazi);
+  text-decoration: none; font-weight: 600; font-size: 1.02rem;
+  padding: .8rem 1.8rem; border-radius: 12px;
+  box-shadow: var(--golge);
 }
 .indir:hover { opacity: .88; }
+.ucretsiz { display: block; margin-top: .9rem; color: var(--soluk); font-size: .88rem; }
+
+/* Ekran görüntüleri: yatay kaydırılan şerit. */
+.ekranlar {
+  display: flex; gap: 1rem; overflow-x: auto;
+  padding: .5rem .25rem 1.5rem;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+.ekranlar img {
+  width: 232px; flex: 0 0 auto; border-radius: 14px;
+  border: 1px solid var(--cizgi); box-shadow: var(--golge);
+  scroll-snap-align: center; display: block;
+}
 
 .ozellikler {
   display: grid; gap: 1rem; padding: 0; list-style: none;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  margin: 1.2rem 0 0;
+  margin: 1.3rem 0 0;
 }
 .ozellikler li {
   background: var(--kart); border: 1px solid var(--cizgi);
-  border-radius: 10px; padding: 1rem 1.1rem; margin: 0;
+  border-radius: 12px; padding: 1.1rem 1.2rem; margin: 0;
 }
-.ozellikler strong { display: block; margin-bottom: .25rem; }
+.ozellikler strong {
+  display: block; margin-bottom: .3rem;
+  font-family: ui-serif, Georgia, serif; font-size: 1.05rem;
+}
 .ozellikler span { color: var(--soluk); font-size: .94rem; }
+
+@media (max-width: 30rem) {
+  .giris h1 { font-size: 2.1rem; }
+  .giris .slogan { font-size: 1.08rem; }
+}
