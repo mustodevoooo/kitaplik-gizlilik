@@ -3,231 +3,103 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kitaplık — Gizlilik Politikası</title>
-<style>
-  :root {
-    --zemin: #ffffff;
-    --metin: #17171a;
-    --soluk: #5c5c66;
-    --cizgi: #e4e4e9;
-    --vurgu: #0a0a0b;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --zemin: #101012;
-      --metin: #f7f4f0;
-      --soluk: #a0a0aa;
-      --cizgi: #2a2a30;
-      --vurgu: #f7f4f0;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--zemin);
-    color: var(--metin);
-    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  main { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
-  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .4rem; letter-spacing: -.02em; }
-  h2 {
-    font-size: 1.15rem; margin: 2.6rem 0 .7rem;
-    padding-top: 1.4rem; border-top: 1px solid var(--cizgi);
-    letter-spacing: -.01em;
-  }
-  h2:first-of-type { border-top: 0; padding-top: 0; }
-  .tarih { color: var(--soluk); font-size: .9rem; margin: 0 0 2.2rem; }
-  p, li { color: var(--metin); }
-  ul { padding-left: 1.15rem; }
-  li { margin: .35rem 0; }
-  .not {
-    background: color-mix(in srgb, var(--metin) 4%, transparent);
-    border-left: 3px solid var(--cizgi);
-    padding: .9rem 1.1rem; border-radius: 0 6px 6px 0; margin: 1.2rem 0;
-    color: var(--soluk); font-size: .94rem;
-  }
-  a { color: var(--vurgu); text-underline-offset: 3px; }
-  footer {
-    margin-top: 3.5rem; padding-top: 1.4rem; border-top: 1px solid var(--cizgi);
-    color: var(--soluk); font-size: .88rem;
-  }
-  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
-  th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
-  th { color: var(--soluk); font-weight: 600; }
-</style>
+<title>Kitaplık — Okuma Günlüğü</title>
+<meta name="description" content="Okuduğun kitapları kaydet, inceleme ve alıntı paylaş, okuma hedefini takip et. iPhone için Türkçe okuma günlüğü uygulaması.">
+<link rel="canonical" href="https://kitaplikapp.com/">
+<meta property="og:title" content="Kitaplık — Okuma Günlüğü">
+<meta property="og:description" content="Okuduğun kitapları kaydet, inceleme ve alıntı paylaş, okuma hedefini takip et.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kitaplikapp.com/">
+<meta property="og:locale" content="tr_TR">
+<link rel="stylesheet" href="stil.css">
 </head>
 <body>
+
+<nav class="ustmenu">
+  <span class="ad">Kitaplık</span>
+  <a href="./" class="secili">Ana sayfa</a>
+  <a href="gizlilik/">Gizlilik</a>
+  <a href="kosullar/">Koşullar</a>
+  <a href="destek/">Destek</a>
+</nav>
+
 <main>
 
-<h1>Kitaplık — Gizlilik Politikası</h1>
-<p class="tarih">Son güncelleme: 23 Aralık 2026</p>
+<section class="giris">
+  <h1>Kitaplık</h1>
+  <p class="slogan">
+    Okuduğun kitapları kaydet, ne düşündüğünü yaz, altını çizdiğin satırları
+    sakla. Okuma geçmişin tek yerde dursun.
+  </p>
+  <a class="indir" href="https://apps.apple.com/tr/app/id6819248583">App Store'da indir</a>
+</section>
 
-<p>
-  Kitaplık, okuduğunuz kitapları kaydettiğiniz, inceleme ve alıntı paylaştığınız
-  bir uygulamadır. Bu metin, uygulamayı kullandığınızda hangi bilgilerin
-  toplandığını, ne için kullanıldığını ve bunlar üzerinde ne gibi haklarınız
-  olduğunu anlatır.
-</p>
+<h2>Neler yapabilirsin</h2>
 
-<h2>Kim topluyor</h2>
-<p>
-  Uygulamayı geliştiren ve verilerinizden sorumlu olan kişi:
-  <strong>Mustafa Nazar</strong>. İletişim: <a href="mailto:themustafanazar@gmail.com">themustafanazar@gmail.com</a>.
-</p>
-
-<h2>Toplanan bilgiler</h2>
-
-<table>
-  <tr>
-    <th>Bilgi</th>
-    <th>Ne zaman</th>
-  </tr>
-  <tr>
-    <td>E-posta adresi</td>
-    <td>Hesap açarken. Girişte kimliğinizi doğrulamak için.</td>
-  </tr>
-  <tr>
-    <td>Kullanıcı adı, görünen ad, biyografi</td>
-    <td>Profilinizi oluştururken. Diğer kullanıcılara görünür.</td>
-  </tr>
-  <tr>
-    <td>Profil ve kapak fotoğrafı</td>
-    <td>Siz yüklerseniz. İsteğe bağlı.</td>
-  </tr>
-  <tr>
-    <td>Kitaplığınız, okuma durumu, okuma hedefi</td>
-    <td>Kitap eklediğinizde.</td>
-  </tr>
-  <tr>
-    <td>İnceleme, alıntı, tartışma, yorum, puan</td>
-    <td>Paylaştığınızda. Herkese açık olur.</td>
-  </tr>
-  <tr>
-    <td>Kişisel notlarınız</td>
-    <td>Yazdığınızda. <strong>Yalnızca siz görürsünüz.</strong></td>
-  </tr>
-  <tr>
-    <td>Mesajlar</td>
-    <td>Gönderdiğinizde. Yalnızca siz ve alıcı görürsünüz.</td>
-  </tr>
-  <tr>
-    <td>Takip, beğeni, kaydetme ilişkileri</td>
-    <td>Etkileşimde bulunduğunuzda.</td>
-  </tr>
-  <tr>
-    <td>Bildirim jetonu</td>
-    <td>Bildirimlere izin verdiğinizde, cihazınıza bildirim gönderebilmek için
-    kaydedilir. Reklam veya takip için kullanılmaz.</td>
-  </tr>
-</table>
-
-<div class="not">
-  Uygulama konum bilgisi, rehber veya arama geçmişi toplamaz. Reklam ağı kullanmaz, reklam kimliği okumaz ve sizi uygulamalar
-  arasında izlemez.
-</div>
-
-<h2>Fotoğraflara erişim</h2>
-<p>
-  Profil fotoğrafı veya paylaşıma görsel eklemek istediğinizde galeriye erişim
-  izni istenir. Bu izin yalnızca <em>sizin seçtiğiniz</em> fotoğrafı okumak için
-  kullanılır; galeriniz taranmaz. İzin vermezseniz uygulamanın geri kalanı
-  normal çalışır.
-</p>
-
-<h2>Bilgiler nerede saklanıyor</h2>
-<p>
-  Hesap ve içerik verileriniz <strong>Supabase</strong> altyapısında saklanır
-  (bulut veritabanı ve dosya depolama hizmeti). Yüklediğiniz görseller de
-  oradadır. Supabase, verilerinizi bizim adımıza işler; kendi amaçları için
-  kullanmaz.
-</p>
-<p>
-  Tercihleriniz (tema seçimi gibi) ve oturum bilginiz ayrıca <strong>kendi
-  cihazınızda</strong> tutulur. Uygulamayı silerseniz bunlar da silinir.
-</p>
-
-<h2>Üçüncü taraflar</h2>
-<ul>
+<ul class="ozellikler">
   <li>
-    <strong>Google Books</strong> — Kitap ararken yazdığınız arama metni
-    Google'ın kitap servisine gönderilir. Kimliğiniz gönderilmez.
+    <strong>Raflarını düzenle</strong>
+    <span>Okuduğun, şu an okumakta olduğun, okumak istediğin ve yarım
+    bıraktığın kitaplar ayrı raflarda dursun.</span>
   </li>
   <li>
-    <strong>Open Library</strong> — Bazı kitap kapakları buradan yüklenir.
+    <strong>Okuma geçmişini tut</strong>
+    <span>Bir kitaba ne zaman başladığın, ne zaman bitirdiğin ve kaç günde
+    okuduğun kayıtlı kalsın.</span>
   </li>
   <li>
-    <strong>Google ile / Apple ile Giriş</strong> — Bu yolla girerseniz ilgili
-    şirket kimliğinizi doğrular ve bize e-posta adresinizi iletir. Şifreniz
-    hiçbir zaman bize ulaşmaz.
+    <strong>İnceleme yaz</strong>
+    <span>Bitirdiğin kitaba puan ver, ne düşündüğünü anlat. Dilersen
+    kendine sakla, dilersen paylaş.</span>
   </li>
   <li>
-    <strong>Firebase Cloud Messaging (Google) ve Apple</strong> — Bildirimler
-    cihazınıza bu hizmetler üzerinden iletilir. Bildirim jetonunuz ve
-    bildirimin içeriği bu amaçla işlenir.
-  </li>
-</ul>
-<p>
-  Bunların dışında verileriniz kimseyle paylaşılmaz, satılmaz, kiralanmaz.
-</p>
-
-<h2>Neyi kim görebilir</h2>
-<ul>
-  <li>
-    <strong>Herkese açık:</strong> kullanıcı adınız, görünen adınız,
-    biyografiniz, profil fotoğrafınız, incelemeleriniz, herkese açık
-    alıntılarınız, tartışmalarınız, puanlarınız, kitaplığınız ve takip
-    listeleriniz.
+    <strong>Alıntı biriktir</strong>
+    <span>Beğendiğin satırları sayfa numarasıyla kaydet, sonra hepsini bir
+    arada gör.</span>
   </li>
   <li>
-    <strong>Hesabınızı gizli yaparsanız</strong> (Profili düzenle ekranından):
-    içerikleriniz yalnızca
-    onayladığınız takipçilere görünür.
+    <strong>Hedef koy</strong>
+    <span>Bu yıl kaç kitap okumak istediğini belirle, ne kadarını
+    tamamladığını gör.</span>
   </li>
   <li>
-    <strong>Yalnızca size özel:</strong> kişisel notlarınız, gizli
-    alıntılarınız, e-posta adresiniz ve engellediğiniz kişilerin listesi.
-  </li>
-  <li>
-    <strong>Yalnızca siz ve karşı taraf:</strong> mesajlarınız.
+    <strong>Okurlarla konuş</strong>
+    <span>Başka okurları takip et, gönderilerine yorum yap, mesajlaş.</span>
   </li>
 </ul>
 
-<h2>Haklarınız</h2>
+<h2>Türkçe katalog</h2>
 <p>
-  6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında; verilerinize
-  erişme, düzeltilmesini isteme, silinmesini isteme ve işlenmesine itiraz etme
-  haklarına sahipsiniz.
-</p>
-<p>
-  <strong>Hesabınızı ve tüm verilerinizi uygulama içinden silebilirsiniz:</strong>
-  Ayarlar → Hesabı Sil. Silme işlemi geri alınamaz; profiliniz, paylaşımlarınız,
-  kitaplığınız, mesajlarınız ve yüklediğiniz görseller kalıcı olarak kaldırılır.
-</p>
-<p>
-  Başka bir talebiniz için yukarıdaki e-posta adresine yazabilirsiniz.
+  Kitaplar Türkçe baskılarıyla aranıyor: yayınevi, baskı yılı ve sayfa
+  sayısı ayrı ayrı tutuluyor. Aradığın kitabı bulamazsan uygulamadan
+  bildirebilir, elindeki baskıyı kendin ekleyebilirsin.
 </p>
 
-<h2>Saklama süresi</h2>
+<h2>Gizliliğin</h2>
 <p>
-  Verileriniz hesabınız açık kaldığı sürece saklanır. Hesabınızı sildiğinizde
-  veriler veritabanından kaldırılır.
+  Kitaplık reklam göstermiyor ve verilerini reklam amacıyla kimseyle
+  paylaşmıyor. Profilini gizli tutabilir, hesabını istediğin an
+  uygulamanın içinden silebilirsin.
+</p>
+<p>
+  Ayrıntılar: <a href="gizlilik/">Gizlilik Politikası</a> ·
+  <a href="kosullar/">Kullanım Koşulları</a>
 </p>
 
-<h2>Çocuklar</h2>
+<h2>Yardım</h2>
 <p>
-  Uygulama 13 yaşın altındaki çocuklara yönelik değildir ve bilerek bu yaş
-  grubundan veri toplamaz.
-</p>
-
-<h2>Değişiklikler</h2>
-<p>
-  Bu metin güncellenirse yukarıdaki tarih değişir. Önemli bir değişiklik
-  olursa uygulama içinden bilgilendirilirsiniz.
+  Bir sorun mu çıktı, bir önerin mi var?
+  <a href="destek/">Destek sayfasına</a> göz at ya da doğrudan yaz:
+  <a href="mailto:themustafanazar@gmail.com">themustafanazar@gmail.com</a>
 </p>
 
 <footer>
-  Kitaplık · Bu sayfa uygulamanın gizlilik politikasıdır.
+  <p>
+    Kitaplık · iPhone için ücretsiz<br>
+    <a href="gizlilik/">Gizlilik Politikası</a> ·
+    <a href="kosullar/">Kullanım Koşulları</a> ·
+    <a href="destek/">Destek</a>
+  </p>
 </footer>
 
 </main>
