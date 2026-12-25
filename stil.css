@@ -130,14 +130,25 @@ footer a { color: var(--soluk); }
 /* Ekran görüntüleri: yatay kaydırılan şerit. */
 .ekranlar {
   display: flex; gap: 1rem; overflow-x: auto;
-  padding: .5rem .25rem 1.5rem;
+  padding: .5rem .25rem 1rem;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
 }
+.ekranlar figure { margin: 0; flex: 0 0 auto; scroll-snap-align: center; }
 .ekranlar img {
-  width: 232px; flex: 0 0 auto; border-radius: 14px;
+  width: 232px; border-radius: 14px;
   border: 1px solid var(--cizgi); box-shadow: var(--golge);
-  scroll-snap-align: center; display: block;
+  display: block;
+}
+.ekranlar figcaption {
+  text-align: center; margin-top: .6rem;
+  color: var(--soluk); font-size: .88rem;
+}
+
+/* Şeridin kaydırılabildiğini belli eden ipucu. */
+.kaydir-ipucu {
+  color: var(--soluk); font-size: .85rem;
+  text-align: center; margin: 0 0 2.5rem;
 }
 
 .ozellikler {
@@ -158,4 +169,9 @@ footer a { color: var(--soluk); }
 @media (max-width: 30rem) {
   .giris h1 { font-size: 2.1rem; }
   .giris .slogan { font-size: 1.08rem; }
+
+  /* Menü dar ekranda ikinci satıra taşıyordu. Daraltılıyor ve
+     "Ana sayfa" gizleniyor: soldaki marka zaten oraya götürüyor. */
+  .ustmenu { gap: 1rem; font-size: .9rem; padding: .8rem 1rem; }
+  .ustmenu .anasayfa { display: none; }
 }
