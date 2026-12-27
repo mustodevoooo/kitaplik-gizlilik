@@ -1,0 +1,418 @@
+'use strict';
+// Kitaplik yonetim paneli. Derleme adimi yok, dosya oldugu gibi yayinda.
+//
+// XSS: panel baskalarinin yazdigi metni YONETICI oturumunda gosteriyor.
+// Bu yuzden innerHTML HIC kullanilmiyor; her metin `h()` uzerinden
+// textContent olarak giriyor. Bu kural bozulmamali.
+(() => {
+const URL_ = 'https://pwqyrqwwanlkzgavxoyi.supabase.co';
+const ANAHTAR = 'sb_publishable_sKx03JUuibxckBTPvc2eJg_cZrpMz3f'; // gizli degil, uygulamada da var
+const BOSTA_DK = 30;
+// Oturum sekmeyle birlikte kapaniyor (localStorage degil).
+const db = supabase.createClient(URL_, ANAHTAR, { auth: { storage: sessionStorage, storageKey: 'kitaplik-yonetim', detectSessionInUrl: false } });
+const kok = document.getElementById('kok');
+
+function h(ad, o, ...cocuk) {
+  const e = document.createElement(ad);
+  for (const [k, v] of Object.entries(o || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class' || k.includes('-') || k === 'for' || k === 'role') e.setAttribute(k, v);
+    else e[k] = v;
+  }
+  e.append(...cocuk.flat(9).filter((c) => c != null && c !== false));
+  return e;
+}
+// Ic ice dizileri duzlestirir; replaceChildren diziyi yaziya ceviriyor.
+const koy = (e, ...ic) => e.replaceChildren(...ic.flat(9).filter((c) => c != null && c !== false));
+const p = (m, c) => h('p', { class: c }, m), bos = (m) => p(m, 'bos');
+const dugme = (ad, is, c = '') => h('button', { type: 'button', class: 'b ' + c, onclick: async (ev) => {
+  const b = ev.currentTarget; b.disabled = true; try { await is(); } catch (x) { bildir(x, true); } finally { b.disabled = false; } } }, ad);
+let no = 0;
+function alan(ad, girdi) { girdi.id = 'a' + ++no; girdi.classList.add('f'); return h('div', { class: 'alan' }, h('label', { for: girdi.id }, ad), girdi); }
+const gir = (o) => h('input', { type: 'text', ...o }), cok = (o) => h('textarea', { rows: 4, ...o });
+const haplar = (l, secili, sec) => h('div', { class: 'haplar' }, l.map(([k, ad]) => h('button', { type: 'button', class: 'hap', 'aria-pressed': String(k === secili), onclick: () => sec(k) }, ad)));
+const uc = (sol, sag, c) => h('span', { class: 'uc' }, h('span', { class: 'kalin' }, sol), h('span', { class: c || 'soluk' }, sag));
+const liste = (l) => h('dl', {}, l.map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, String(b)))));
+const detay = (l) => h('dl', { class: 'd' }, l.filter((x) => x[1]).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, String(b)))));
+
+const HATALAR = [[/JWT expired|session_not_found|refresh token/i, 'Oturum süresi doldu, yeniden giriş yap.'], [/Failed to fetch|NetworkError|Load failed/i, 'Bağlantı kurulamadı.'], [/yetkisiz/, 'Bu hesap yönetici değil.'], [/Could not find the function|schema cache|does not exist/i, 'Bu bölümün veritabanı kısmı henüz kurulmamış.']];
+const hataMetni = (x) => { const m = String(x?.message || x); return (HATALAR.find(([r]) => r.test(m)) || [])[1] || m; };
+function bildir(m, hata) {
+  const yer = document.getElementById('bildirim'); if (!yer) return;
+  yer.replaceChildren(h('div', { class: 'not' + (hata ? ' hata' : ''), role: hata ? 'alert' : 'status' }, h('span', {}, hata ? hataMetni(m) : m), h('button', { type: 'button', onclick: () => yer.replaceChildren() }, 'Tamam')));
+}
+async function cagir(ad, o) { const { data, error } = await db.rpc(ad, o); if (error) throw error; return data; }
+
+const TZ = { timeZone: 'Europe/Istanbul' };
+const gun = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', ...TZ });
+const saatli = (t) => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', ...TZ });
+function once(t) { const d = Math.round((Date.now() - new Date(t)) / 60000); return d < 1 ? 'az önce' : d < 60 ? d + ' dk önce' : d < 1440 ? Math.floor(d / 60) + ' saat önce' : d < 10080 ? Math.floor(d / 1440) + ' gün önce' : gun(t); }
+const TUR = { review: 'inceleme', quote: 'alıntı', discussion: 'düşünce', profile: 'profil', message: 'özel mesaj', review_comment: 'yorum', quote_comment: 'yorum', discussion_comment: 'yorum' };
+const DURUM = { aktif: ['Aktif', 'yesil'], yonetici: ['Yönetici', 'soluk'], susturma: ['Susturuldu', 'sari'], aski: ['Askıda', 'kirmizi'] };
+
+// Onay penceresi. `is` hata atarsa pencere acik kaliyor, yazilanlar gitmiyor.
+function sor(baslik, icerik, dugmeAdi, is, c = 'bp') {
+  const hata = h('div', { role: 'alert', class: 'kirmizi alt' });
+  const d = h('dialog', { onclose: () => d.remove() }, h('h2', {}, baslik), icerik, hata, h('div', { class: 'dugmeler' },
+    dugme(dugmeAdi, async () => { hata.textContent = ''; try { await is(); d.close(); } catch (x) { hata.textContent = hataMetni(x); } }, c), dugme('Vazgeç', () => d.close())));
+  document.body.append(d); d.showModal();
+}
+
+// ------------------------------------------------------------------ giris
+function kapi(...ic) { kok.replaceChildren(h('div', { class: 'giris' }, h('h1', {}, 'Kitaplık'), p('Yönetim paneli', 'soluk alt'), h('div', { id: 'bildirim' }), ic)); kok.querySelector('input')?.focus(); }
+const form = (ad, is, ...ic) => { const b = h('button', { class: 'b bp', type: 'submit' }, ad);
+  return h('form', { onsubmit: async (e) => { e.preventDefault(); b.disabled = true; try { await is(); } catch (x) { bildir(x, true); } finally { b.disabled = false; } } }, ic, b); };
+// Uygulamadaki kullanici adiyla girisin aynisi. E-posta tarayiciya gelmiyor,
+// deneme siniri sunucudaki fonksiyonda.
+const AD_HATASI = { 401: 'Kullanıcı adı ya da şifre hatalı.', 403: 'E-posta adresin doğrulanmamış.', 429: 'Çok fazla deneme yapıldı. Biraz bekle ya da e-postanla gir.' };
+async function adlaGir(ad, sifre) {
+  const { data, error } = await db.functions.invoke('kullanici-adi-giris', { body: { kullanici_adi: ad, sifre } });
+  if (error) throw new Error(AD_HATASI[error.context?.status] || 'Kullanıcı adıyla giriş şu an yapılamıyor. E-postanla girebilirsin.');
+  const { error: oe } = await db.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token }); if (oe) throw oe;
+}
+function girisEkrani(mesaj) {
+  const e = gir({ autocomplete: 'username', autocapitalize: 'none', spellcheck: false, required: true }), s = gir({ type: 'password', autocomplete: 'current-password', required: true });
+  kapi(form('Giriş yap', async () => { const ad = e.value.trim(), sifre = s.value; s.value = '';
+    // "@ad" kullanici adi, "ad@site" e-posta.
+    if (ad.indexOf('@') > 0) { const { error } = await db.auth.signInWithPassword({ email: ad, password: sifre });
+      if (error) throw new Error(/Invalid login/i.test(error.message) ? 'E-posta ya da şifre hatalı.' : error.message);
+    } else await adlaGir(ad.replace(/^@/, ''), sifre);
+    await basla(); }, alan('Kullanıcı adı ya da e-posta', e), alan('Şifre', s)));
+  if (mesaj) bildir(mesaj);
+}
+const kodAlani = () => gir({ inputMode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9]{6}', maxLength: 6, required: true });
+async function dogrula(factorId, kod) {
+  const { error } = await db.auth.mfa.challengeAndVerify({ factorId, code: kod.value.trim() });
+  if (error) { kod.value = ''; throw new Error('Kod kabul edilmedi. Uygulamadaki güncel kodu dene.'); } await basla();
+}
+async function ikinciAdim(f) { const k = kodAlani(); kapi(p('Doğrulama uygulamandaki 6 haneli kodu yaz.'), form('Doğrula', () => dogrula(f.id, k), alan('Kod', k)), h('div', { class: 'bosluk' }, dugme('Çıkış yap', cikis))); }
+async function kurulum(eski) {
+  for (const f of eski) await db.auth.mfa.unenroll({ factorId: f.id }); // yarim kalmis denemeler
+  const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Yönetim paneli' }); if (error) throw error;
+  const k = kodAlani();
+  kapi(h('h2', {}, 'İki adımlı doğrulamayı kur'), p('Panel yalnızca bununla açılıyor. iPhone’daki Parolalar uygulaması ya da Google Authenticator ile kareyi okut.'),
+    h('img', { class: 'kare', alt: 'Doğrulama uygulaması için kare kod', src: data.totp.qr_code }), p(['Okutamazsan bu anahtarı elle gir: ', h('code', {}, data.totp.secret)], 'soluk'),
+    form('Kurulumu bitir', () => dogrula(data.id, k), alan('Uygulamada görünen kod', k)));
+}
+let kimlik = null, sayac = 0;
+async function cikis(mesaj) { clearTimeout(sayac); await db.auth.signOut({ scope: 'local' }); kimlik = null; document.querySelectorAll('dialog').forEach((d) => d.close()); girisEkrani(typeof mesaj === 'string' ? mesaj : ''); }
+async function basla() {
+  const { data: { session } } = await db.auth.getSession(); if (!session) return girisEkrani();
+  const { data: yonetici, error } = await db.rpc('is_admin', { u: session.user.id }); if (error) throw error;
+  if (!yonetici) return cikis('Bu hesap yönetici değil.');
+  const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.currentLevel !== 'aal2') {
+    const { data: f, error: fe } = await db.auth.mfa.listFactors(); if (fe) throw fe;
+    const tamam = f.totp?.find((x) => x.status === 'verified');
+    return tamam ? ikinciAdim(tamam) : kurulum((f.all || []).filter((x) => x.status !== 'verified'));
+  }
+  kimlik = session.user; kabuk(); bostaKur();
+}
+function bostaKur() { clearTimeout(sayac); if (kimlik) sayac = setTimeout(() => cikis(BOSTA_DK + ' dakika işlem yapılmadığı için çıkış yapıldı.'), BOSTA_DK * 60000); }
+for (const o of ['click', 'keydown']) document.addEventListener(o, bostaKur, { passive: true });
+
+// ------------------------------------------------------------------ kabuk
+const BOLUM = [['ozet', 'Özet', ozet], ['sikayet', 'Şikayetler', sikayetler, 'Topluluk'], ['icerik', 'İçerikler', icerikler], ['kullanici', 'Kullanıcılar', kullanicilar],
+  ['katalog', 'Katalog', katalog, 'Kitaplar ve iletişim'], ['duyuru', 'Duyurular', duyurular], ['destek', 'Destek', destek],
+  ['istatistik', 'İstatistikler', istatistik, 'Yönetim'], ['sistem', 'Sistem ve ayarlar', sistem], ['gecmis', 'Geçmiş ve yetkiler', gecmis]];
+let govde, tur = 0;
+function kabuk() {
+  govde = h('div', {});
+  kok.replaceChildren(h('div', { class: 'kabuk' }, h('nav', { 'aria-label': 'Panel bölümleri' }, h('div', { class: 'marka' }, h('b', {}, 'Kitaplık'), 'Yönetim'),
+    h('div', { class: 'sekmeler' }, BOLUM.map(([k, ad, , grup]) => [grup && h('div', { class: 'grup' }, grup), h('button', { type: 'button', class: 'sekme', 'data-k': k, onclick: () => git(k) }, ad)])),
+    h('div', { class: 'kim' }, kimlik.email, h('br'), h('button', { type: 'button', onclick: () => cikis() }, 'Çıkış yap'))),
+  h('main', {}, h('div', { class: 'ic' }, h('header', {}, h('h1', { id: 'baslik', tabIndex: -1 })), h('div', { id: 'bildirim' }), govde))));
+  const ilk = location.hash.slice(1); git(BOLUM.some((b) => b[0] === ilk) ? ilk : 'ozet'); rozetler();
+}
+async function git(k, arg) {
+  const b = BOLUM.find((x) => x[0] === k), bu = ++tur; history.replaceState(null, '', '#' + k);
+  document.querySelectorAll('.sekme').forEach((s) => s.dataset.k === k ? s.setAttribute('aria-current', 'page') : s.removeAttribute('aria-current'));
+  document.getElementById('baslik').textContent = b[1]; document.getElementById('bildirim').replaceChildren(); govde.replaceChildren(p('Yükleniyor…', 'bekle'));
+  try { const e = await b[2](arg); if (bu === tur) koy(govde, e); }
+  catch (x) { if (bu === tur) govde.replaceChildren(p(hataMetni(x), 'kirmizi'), dugme('Yeniden dene', () => git(k, arg))); }
+}
+async function rozetler() { try { const o = await cagir('panel_ozet'); for (const [k, n] of [['sikayet', o.sikayet], ['destek', o.destek + o.veri_talebi]]) { const s = document.querySelector(`.sekme[data-k=${k}]`); s?.querySelector('.sayi')?.remove(); if (n) s?.append(h('span', { class: 'sayi' }, String(n))); } } catch { /* ozet ekrani hatayi zaten gosteriyor */ } }
+const goster = (e) => { if (innerWidth <= 820) e.scrollIntoView({ block: 'start' }); };
+// Solda liste, sagda secilenin ayrintisi.
+function ikili(l, satir, ayrinti, bosMetin) {
+  if (!l.length) return bos(bosMetin);
+  const sag = h('div', { class: 'kart' }), sol = h('div', {});
+  const sec = async (i, dokunus) => { [...sol.children].forEach((c, j) => c.setAttribute('aria-pressed', String(i === j))); sag.replaceChildren(p('Yükleniyor…', 'bekle')); try { koy(sag, await ayrinti(l[i])); } catch (x) { sag.replaceChildren(p(hataMetni(x), 'kirmizi')); } if (dokunus) goster(sag); };
+  sol.append(...l.map((x, i) => h('button', { type: 'button', class: 'satir', onclick: () => sec(i, true) }, satir(x)))); sec(0);
+  return h('div', { class: 'iki' }, sol, sag);
+}
+function sutunlar(l, ad) { const enb = Math.max(1, ...l.map((x) => x[1])); return [h('div', { class: 'grafik', role: 'img', 'aria-label': ad + ': ' + l.map((x) => x.join(' ')).join(', ') }, l.map(([, n]) => { const i = h('i'); i.style.height = Math.round(n / enb * 160) + 'px'; return h('div', {}, String(n), i); })), h('div', { class: 'eksen', 'aria-hidden': 'true' }, l.map(([a]) => h('span', {}, a)))]; }
+const cubuk = (o) => { const i = h('i'); i.style.width = Math.round(o * 100) + '%'; return h('div', { class: 'cubuk' }, i); };
+
+// ------------------------------------------------------------------ ozet
+async function ozet() {
+  const [o, as] = await Promise.all([cagir('panel_ozet'), cagir('panel_asistanlar').catch(() => null)]);
+  const is = (n, ad, not, k, a) => n == null ? null : h('button', { type: 'button', class: 'is' + (n ? '' : ' sifir'), onclick: () => git(k, a) }, h('span', { class: 'n' }, String(n)), h('span', { class: 'o' }, h('span', { class: 'kalin' }, ad), h('br'), h('span', { class: 'soluk' }, not)), h('span', { class: 'a' }, 'Aç'));
+  return [h('h2', {}, 'İlgilenmen gerekenler'), h('div', { class: 'isler' },
+    is(o.sikayet, 'Bekleyen şikayet', 'İncele, kaldır veya kapat', 'sikayet'), is(o.isaretli, 'İşaretlenen içerik', 'Yasaklı kelime, açık şikayet veya kısa sürede çok paylaşım', 'icerik', 'isaretli'),
+    is(o.destek, 'Cevap bekleyen destek mesajı', 'Sitedeki formdan gelenler', 'destek'), is(o.veri_talebi, 'Kişisel veri talebi', o.veri_son_gun ? 'En yakın yasal süre: ' + gun(o.veri_son_gun) : 'Yasal cevap süresi 30 gün', 'destek'),
+    is(o.kitap_istegi, 'Kitap isteği', 'Barkodu okutulup bulunamayanlar', 'katalog', 'istek'), is(o.katalog_bildirimi, 'Katalog bildirimi', 'Uygulamadan bırakılan notlar', 'katalog', 'bildirim'), is(as?.oneri, 'Asistan önerisi', as?.dun_gece ? `Son 24 saatte ${as.dun_gece} eksik giderildi` : 'Emin olunamayan katalog düzeltmeleri', 'katalog', 'asistan')),
+  h('div', { class: 'iki' }, h('div', {}, h('h2', { class: 'alt' }, 'Son 7 günün paylaşımları'), sutunlar(o.hafta.map((g) => [new Date(g.gun + 'T12:00').toLocaleDateString('tr-TR', { weekday: 'short' }), g.adet]), 'Günlük paylaşım')),
+    h('div', {}, h('h2', {}, 'Son 7 gün'), liste([['Toplam üye', o.uye], ['Yeni üye', o.yeni_uye], ['Uygulamayı açan', o.aktif], ['Bitirilen kitap', o.bitirilen], ['E-postasını doğrulamayan', o.yarim_kayit]])))];
+}
+
+// ------------------------------------------------------------------ sikayetler
+const sicilMetni = (s) => { if (!s) return ''; const l = [s.sikayet > 1 && s.sikayet + ' şikayet', s.kaldirilan && s.kaldirilan + ' içeriği kaldırıldı', s.kisitlama && s.kisitlama + ' kez kısıtlandı'].filter(Boolean); return l.length ? l.join(', ') : 'Daha önce işlem görmemiş'; };
+async function sikayetler(sonuc) {
+  const l = await cagir('panel_sikayetler', { p_acik: !sonuc });
+  const bitir = async (m) => { await git('sikayet', sonuc); rozetler(); bildir(m); };
+  return [haplar([[false, 'Bekleyen'], [true, 'Sonuçlanan']], !!sonuc, (k) => git('sikayet', k)), ikili(l,
+    (s) => [uc(s.nedenler[0], once(s.son)), h('span', { class: 'soluk' }, [TUR[s.tur], s.hedef.sahip && '@' + s.hedef.sahip.kullanici, s.adet > 1 && s.adet + ' şikayet'].filter(Boolean).join(', '))],
+    (s) => {
+      const k = (karar, m) => async (neden) => { await cagir('panel_sikayet_karar', { p_tur: s.tur, p_id: s.id, p_karar: karar, p_neden: neden || null }); await bitir(m); };
+      const nedenle = (baslik, ad, f, aciklama) => () => { const n = gir({ value: s.nedenler[0], maxLength: 300 }); sor(baslik, [p(aciklama, 'soluk'), alan('Neden', n)], ad, () => f(n.value)); };
+      const icerikMi = !['profile', 'message'].includes(s.tur);
+      return [p(s.hedef.sahip ? `${s.hedef.sahip.ad}, @${s.hedef.sahip.kullanici} · ${TUR[s.tur]}${s.hedef.kitap ? ' · ' + s.hedef.kitap : ''} · ${once(s.hedef.tarih)}` : TUR[s.tur], 'soluk'),
+        s.hedef.var ? h('div', { class: 'metin' + (s.hedef.gizli ? ' silik' : '') }, s.hedef.metin || '(yalnızca puan verilmiş, metin yok)') : p('Bu içerik artık yok, sahibi silmiş olabilir.', 'uyari'),
+        detay([['Şikayet nedeni', s.nedenler.join(' · ')], ['Kaç kişi', String(s.adet)], ['Hesabın geçmişi', sicilMetni(s.sicil)], ['Hesap durumu', s.hedef.sahip?.kisit && DURUM[s.hedef.sahip.kisit][0]], ['Karar', sonuc && { kaldirildi: 'İçerik kaldırıldı', kisitlandi: 'Hesap susturuldu', kapatildi: 'Sorun bulunmadı' }[s.durum] + ', ' + saatli(s.karar_at)]]),
+        h('div', { class: 'dugmeler' }, sonuc ? dugme('Kararı geri al', async () => { await k('geri_al', 'Karar geri alındı, şikayet yeniden bekliyor. Hesap susturulduysa Kullanıcılar bölümünden açabilirsin.')(); })
+          : [icerikMi && s.hedef.var && dugme('İçeriği kaldır', nedenle('İçerik kaldırılsın mı?', 'Kaldır', k('kaldir', 'İçerik kaldırıldı.'), 'Kimse göremez, istersen geri getirebilirsin.'), 'bp'),
+            s.hedef.sahip && dugme(icerikMi ? 'Kaldır ve 7 gün sustur' : '7 gün sustur', nedenle('Hesap 7 gün susturulsun mu?', 'Sustur', k(icerikMi ? 'kaldir_sustur' : 'sustur', 'Hesap 7 gün susturuldu.'), 'Okumaya devam eder ama paylaşım, yorum ve mesaj gönderemez.')),
+            s.hedef.sahip && dugme('Hesaba git', () => git('kullanici', s.hedef.sahip.kullanici)), dugme('Sorun yok, kapat', () => k('kapat', 'Şikayet kapatıldı.')())])];
+    }, sonuc ? 'Henüz sonuçlanan şikayet yok.' : 'Bekleyen şikayet yok. Yenisi gelince telefonuna bildirim düşer.')];
+}
+
+// ------------------------------------------------------------------ icerikler
+async function icerikler(suzgecIlk) {
+  let suzgec = suzgecIlk || null, turu = null, atla = 0; const kutu = h('div', {}), ust = h('div', {}), daha = h('div', { class: 'bosluk' }), ara = gir({ type: 'search', placeholder: 'Metin, kitap veya kullanıcı adı' }); let bekle, istek = 0;
+  const satir = (c) => { const k = h('div', { class: 'ayar' }, h('div', {}, p(`@${c.sahip.kullanici} · ${TUR[c.tur]}${c.kitap ? ' · ' + c.kitap : ''} · ${once(c.created_at)}`, 'soluk'), h('div', { class: 'metin k' + (c.gizli ? ' silik' : '') }, c.metin || '(metin yok)'), c.isaret && h('span', { class: 'sari' }, c.isaret)),
+    dugme(c.gizli ? 'Geri getir' : 'Kaldır', async () => { const f = async (neden) => { await cagir('panel_icerik_gorunurluk', { p_tur: c.tur, p_id: c.id, p_gizle: !c.gizli, p_neden: neden || null }); k.replaceWith(satir({ ...c, gizli: !c.gizli })); bildir(c.gizli ? 'İçerik geri getirildi.' : 'İçerik kaldırıldı. İstersen geri getirebilirsin.'); };
+      if (c.gizli) return f(); const n = gir({ maxLength: 300 }); sor('İçerik kaldırılsın mı?', [p('Kimse göremez, istersen geri getirebilirsin.', 'soluk'), alan('Neden', n)], 'Kaldır', () => f(n.value)); })); return k; };
+  const yukle = async (ekle) => { const bu = ++istek; if (!ekle) atla = 0; const l = await cagir('panel_icerikler', { p_arama: ara.value || null, p_tur: turu, p_suzgec: suzgec, p_atla: atla }); if (bu !== istek) return; atla += l.length;
+    if (!ekle) kutu.replaceChildren(); kutu.append(...l.map(satir)); if (!atla) kutu.replaceChildren(bos('Buna uyan içerik yok.')); daha.replaceChildren(...(l.length === 50 ? [dugme('Daha fazla', () => yukle(true))] : [])); };
+  const ciz = () => ust.replaceChildren(haplar([[null, 'Hepsi'], ['isaretli', 'İşaretlenen'], ['kaldirilan', 'Kaldırılan']], suzgec, (k) => { suzgec = k; ciz(); yukle().catch((x) => bildir(x, true)); }), haplar([[null, 'Her tür'], ['review', 'İnceleme'], ['quote', 'Alıntı'], ['discussion', 'Düşünce'], ['yorum', 'Yorum']], turu, (k) => { turu = k; ciz(); yukle().catch((x) => bildir(x, true)); }));
+  ara.addEventListener('input', () => { clearTimeout(bekle); bekle = setTimeout(() => yukle().catch((x) => bildir(x, true)), 300); }); ciz(); await yukle();
+  return [alan('Ara', ara), ust, kutu, daha, p('Kullanıcının yalnızca kendine sakladığı notlar ve alıntılar burada görünmez.', 'soluk bosluk')];
+}
+
+// ------------------------------------------------------------------ kullanicilar
+async function kullanicilar(ilk) {
+  const ara = gir({ type: 'search', value: ilk || '' }), kutu = h('div', {}); let bekle, istek = 0;
+  const yukle = async () => { const bu = ++istek, l = await cagir('panel_kullanicilar', { p_arama: ara.value || null }); if (bu !== istek) return;
+    kutu.replaceChildren(ikili(l, (u) => [uc(u.ad, ...DURUM[u.durum]), h('span', { class: 'soluk' }, '@' + u.kullanici)], kisi, 'Bu ada uyan kullanıcı yok.')); };
+  async function kisi(x) {
+    const u = await cagir('panel_kullanici', { p_id: x.id }), yenile = async (m) => { await yukle(); bildir(m); };
+    const kisitla = (turu, baslik, metin) => () => { const n = gir({ maxLength: 300 }), g = h('select', {}, [['1', '1 gün'], ['7', '7 gün'], ['30', '30 gün'], ['', 'Süresiz']].map(([v, a]) => h('option', { value: v }, a))); g.value = turu === 'aski' ? '' : '7';
+      sor(baslik, [p(metin, 'soluk'), alan('Süre', g), alan('Neden (kullanıcı da görür)', n)], 'Uygula', async () => { await cagir('panel_kisitla', { p_user: u.id, p_tur: turu, p_gun: g.value ? +g.value : null, p_neden: n.value || null }); await yenile('Hesap durumu güncellendi.'); }, turu === 'aski' ? 'bd' : 'bp'); };
+    return [h('h2', {}, u.ad), p(`@${u.kullanici}, ${gun(u.uyelik)} tarihinden beri üye`, 'soluk'), u.hakkinda && p(u.hakkinda),
+      liste([['Kitap', u.kitap], ['Paylaşım', u.paylasim], ['Aldığı şikayet', u.sicil.sikayet], ['Son görülme', u.son_gorulme ? once(u.son_gorulme) : 'Bilinmiyor']]),
+      u.kisit && h('div', { class: 'uyari' }, `${DURUM[u.kisit.tur][0]}, ${u.kisit.until ? saatli(u.kisit.until) + ' tarihine kadar' : 'süresiz'}${u.kisit.neden ? '. Neden: ' + u.kisit.neden : ''}`),
+      h('div', { class: 'dugmeler alt' }, u.yonetici ? p('Yönetici hesapları kısıtlanamaz.', 'soluk') : u.kisit ? dugme('Kısıtlamayı kaldır', async () => { await cagir('panel_kisit_kaldir', { p_user: u.id }); await yenile('Kısıtlama kaldırıldı.'); })
+        : [dugme('Sustur', kisitla('susturma', 'Hesap susturulsun mu?', 'Okumaya devam eder ama paylaşım, yorum ve mesaj gönderemez.')), dugme('Askıya al', kisitla('aski', 'Hesap askıya alınsın mı?', 'Hiçbir şey paylaşamaz ve paylaşımları kimseye görünmez. 1.0.4 ve sonrasında uygulama bunu açıklayan bir ekran gösterir.'), 'bd')],
+        dugme('Verisini indir', () => sor('Kişisel veri dosyası', p('Kullanıcının kendi verisinin kopyası iner. Yalnızca kendisi istediyse kullan; işlem geçmişe yazılır. Özel mesajların metni dosyada yer almaz.'), 'İndir', async () => { const v = await cagir('panel_kullanici_verisi', { p_id: u.id }); const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(v, null, 2)], { type: 'application/json' })), download: `kitaplik-${u.kullanici}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }))),
+      h('h2', {}, 'Son paylaşımları'), u.son_paylasimlar.length ? u.son_paylasimlar.map((s) => h('div', { class: 'ayar' }, h('div', {}, h('span', { class: 'soluk' }, `${TUR[s.tur]}${s.kitap ? ' · ' + s.kitap : ''} · ${once(s.created_at)}`), h('div', { class: s.gizli ? 'silik' : '' }, s.metin || '(metin yok)')))) : p('Herkese açık paylaşımı yok.', 'soluk'),
+      p('Özel mesajlar panelde görünmez. Yalnızca şikayet edilen mesaj Şikayetler bölümüne düşer.', 'soluk bosluk')];
+  }
+  ara.addEventListener('input', () => { clearTimeout(bekle); bekle = setTimeout(() => yukle().catch((x) => bildir(x, true)), 300); }); await yukle();
+  return [alan('Ad veya kullanıcı adı', ara), kutu];
+}
+
+// ------------------------------------------------------------------ katalog
+const EKSIK = [['kapaksiz_kitap', 'Kapağı olmayan kitap'], ['sayfasiz_kitap', 'Sayfa sayısı olmayan kitap'], ['yayinevsiz_kitap', 'Yayınevi olmayan kitap'], ['yilsiz_kitap', 'Basım yılı olmayan kitap'], ['fotosuz_yazar', 'Fotoğrafı olmayan yazar'], ['biyografisiz_yazar', 'Tanıtımı olmayan yazar'], ['mukerrer_isbn', 'Aynı ISBN iki kitapta'], ['gecersiz_isbn', 'Geçersiz ISBN'], ['supheli_sayfa', 'Şüpheli sayfa sayısı'], ['supheli_yil', 'Şüpheli yayın yılı'], ['baslikta_yazar', 'Başlığında yazar adı olan'], ['esersiz_yazar', 'Eseri olmayan yazar']];
+const isbnMi = (s) => { const d = s.replace(/\D/g, ''); return /^97[89]\d{10}$/.test(d) && [...d].reduce((t, c, i) => t + c * (i % 2 ? 3 : 1), 0) % 10 === 0 ? d : null; };
+function kitapFormu(k, bitti) {
+  const yeni = !k.id, A = { baslik: gir({ value: k.baslik || '', required: true }), yazar: gir({ value: (k.yazarlar || []).join(', '), disabled: !yeni }), yayinevi: gir({ value: k.yayinevi || '' }), yil: gir({ value: k.yil ?? '', inputMode: 'numeric' }), sayfa: gir({ value: k.sayfa ?? '', inputMode: 'numeric' }), isbn: gir({ value: k.isbn13 || '', inputMode: 'numeric' }), kapak: gir({ value: k.kapak || '', type: 'url' }), aciklama: cok({ value: k.aciklama || '' }) };
+  const tam = (e, ad) => { const v = e.value.trim(); if (!v) return null; if (!/^\d+$/.test(v)) throw new Error(ad + ' yalnızca rakam olmalı.'); return +v; };
+  sor(yeni ? 'Kitap ekle' : 'Kitabı düzenle', [k.kapak && h('div', { class: 'yan alt' }, h('img', { src: k.kapak, alt: 'Şu anki kapak' })), alan('Kitap adı', A.baslik), alan('Yazar (birden fazlaysa virgülle)', A.yazar), alan('Yayınevi', A.yayinevi), alan('Basım yılı', A.yil), alan('Sayfa sayısı', A.sayfa), alan('ISBN', A.isbn), alan('Kapak adresi', A.kapak), alan('Açıklama', A.aciklama)], yeni ? 'Ekle' : 'Kaydet', async () => {
+    const yil = tam(A.yil, 'Basım yılı'), sayfa = tam(A.sayfa, 'Sayfa sayısı'), isbn = A.isbn.value.trim(); if (isbn && isbn !== k.isbn13 && !isbnMi(isbn)) throw new Error('ISBN geçerli değil.');
+    if (A.kapak.value && !/^https:\/\//.test(A.kapak.value)) throw new Error('Kapak adresi https:// ile başlamalı.');
+    if (yeni) await kitapEkle({ baslik: A.baslik.value, yazarlar: A.yazar.value, yayinevi: A.yayinevi.value, yil, sayfa, isbn, kapak: A.kapak.value, aciklama: A.aciklama.value });
+    else { const d = { p_book_id: k.id }, ekle = (ad, v, e) => { if (String(v) !== String(e ?? '')) d[ad] = v; }; ekle('p_baslik', A.baslik.value, k.baslik); ekle('p_yayinevi', A.yayinevi.value, k.yayinevi); ekle('p_isbn13', isbn ? isbnMi(isbn) || isbn : '', k.isbn13); ekle('p_kapak', A.kapak.value, k.kapak); ekle('p_aciklama', A.aciklama.value, k.aciklama); if (yil !== (k.yil ?? null)) d.p_yil = yil ?? 0; if (sayfa !== (k.sayfa ?? null)) d.p_sayfa = sayfa ?? 0; if (Object.keys(d).length > 1) await cagir('kitabi_duzenle', d); }
+    await bitti?.(); bildir(yeni ? 'Kitap eklendi.' : 'Kitap güncellendi.'); });
+}
+async function kitapEkle(k) {
+  const isbn = k.isbn ? isbnMi(k.isbn) : null; if (k.isbn && !isbn) throw new Error('ISBN geçerli değil.');
+  if (isbn && (await cagir('panel_kitap_ara', { p_arama: isbn })).some((x) => x.isbn13 === isbn)) throw new Error('Bu ISBN katalogda zaten var.');
+  const yazarlar = k.yazarlar.split(/[,;]/).map((x) => x.trim()).filter(Boolean); if (!k.baslik.trim() || !yazarlar.length) throw new Error('Kitap adı ve yazar gerekli.');
+  return cagir('kataloga_kitap_ekle', { p_book_id: null, p_baslik: k.baslik, p_yazarlar: yazarlar, p_kapak: k.kapak || null, p_yayinevi: k.yayinevi || null, p_yil: k.yil || null, p_isbn13: isbn, p_sayfa: k.sayfa || null, p_aciklama: k.aciklama || null });
+}
+async function yazarFormu(id, bitti) { const y = await cagir('panel_yazar', { p_id: id }); const b = cok({ value: y.biyografi || '', rows: 7 }), g = gir({ type: 'url', value: y.gorsel || '' });
+  sor(y.ad, [y.gorsel && h('div', { class: 'yan alt' }, h('img', { src: y.gorsel, alt: '' })), alan('Tanıtım', b), alan('Fotoğraf adresi', g)], 'Kaydet', async () => { if (g.value && !/^https:\/\//.test(g.value)) throw new Error('Fotoğraf adresi https:// ile başlamalı.'); await cagir('panel_yazar_duzenle', { p_id: id, p_biyografi: b.value, p_gorsel: g.value }); await bitti?.(); bildir('Yazar güncellendi.'); }); }
+function yazarEkle() { const a = gir({ required: true }), b = cok(), g = gir({ type: 'url' }); sor('Yazar ekle', [alan('Adı', a), alan('Tanıtım', b), alan('Fotoğraf adresi', g)], 'Ekle', async () => { if (!a.value.trim()) throw new Error('Yazar adı gerekli.'); await cagir('yazar_ekle', { p_ad: a.value, p_biyografi: b.value || null, p_gorsel: g.value || null, p_dogum_yili: null, p_olum_yili: null }); bildir('Yazar eklendi.'); }); }
+function csvOku(m) { m = m.replace(/^\uFEFF/, ''); const ilk = m.split('\n')[0], ay = ilk.split(';').length > ilk.split(',').length ? ';' : ','; const s = []; let r = [], v = '', t = false;
+  for (let i = 0; i < m.length; i++) { const c = m[i]; if (t) { if (c === '"') { if (m[i + 1] === '"') { v += '"'; i++; } else t = false; } else v += c; } else if (c === '"') t = true; else if (c === ay) { r.push(v); v = ''; } else if (c === '\n') { r.push(v); s.push(r); r = []; v = ''; } else if (c !== '\r') v += c; } r.push(v); s.push(r); return s.filter((x) => x.some((y) => y.trim())); }
+const sadeAd = (s) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[^a-z0-9]/g, '');
+function csvEkle() {
+  const d = h('input', { type: 'file', accept: '.csv,text/csv' }), onizleme = h('div', {}); let kitaplar = [];
+  const SUTUN = { baslik: ['kitapadi', 'baslik', 'kitap', 'title', 'ad'], yazarlar: ['yazar', 'yazarlar', 'author'], yayinevi: ['yayinevi', 'publisher'], yil: ['yil', 'basimyili', 'year'], sayfa: ['sayfa', 'sayfasayisi', 'pages'], isbn: ['isbn', 'isbn13'], kapak: ['kapak', 'kapakadresi', 'cover'] };
+  d.addEventListener('change', async () => { kitaplar = []; onizleme.replaceChildren(); if (!d.files[0]) return; const s = csvOku(await d.files[0].text()), bas = s.shift().map(sadeAd), yer = Object.fromEntries(Object.entries(SUTUN).map(([k, l]) => [k, bas.findIndex((b) => l.includes(b))]));
+    if (yer.baslik < 0 || yer.yazarlar < 0) return onizleme.replaceChildren(p('İlk satırda "Kitap adı" ve "Yazar" sütunları olmalı.', 'kirmizi'));
+    if (s.length > 500) return onizleme.replaceChildren(p('Bir seferde en fazla 500 kitap eklenebilir.', 'kirmizi'));
+    kitaplar = s.map((r) => Object.fromEntries(Object.entries(yer).map(([k, i]) => [k, i < 0 ? '' : (r[i] || '').trim()])));
+    onizleme.replaceChildren(p(kitaplar.length + ' kitap bulundu. İlk beşi:'), h('div', { class: 'kutu' }, h('table', {}, kitaplar.slice(0, 5).map((k) => h('tr', {}, h('td', {}, k.baslik), h('td', {}, k.yazarlar), h('td', {}, k.isbn)))))); });
+  sor('CSV ile toplu ekle', [p('Excel’de "CSV olarak kaydet" ile hazırla. Sütunlar: Kitap adı, Yazar, Yayınevi, Yıl, Sayfa, ISBN, Kapak. İlk ikisi zorunlu.', 'soluk'), alan('Dosya', d), onizleme], 'Kitapları ekle', async () => {
+    if (!kitaplar.length) throw new Error('Önce bir dosya seç.'); let n = 0; const kalan = [], durum = p(''); onizleme.replaceChildren(durum);
+    for (const [i, k] of kitaplar.entries()) { durum.textContent = `${i + 1} / ${kitaplar.length}`; try { const sayi = (v, ad) => { if (!v) return null; if (!/^\d+$/.test(v)) throw new Error(ad + ' sayı değil'); return +v; }; if (k.kapak && !/^https:\/\//.test(k.kapak)) throw new Error('Kapak adresi geçersiz'); await kitapEkle({ ...k, yil: sayi(k.yil, 'Yıl'), sayfa: sayi(k.sayfa, 'Sayfa') }); n++; } catch (x) { kalan.push([k, hataMetni(x)]); } }
+    kitaplar = []; d.value = ''; if (!kalan.length) return bildir(n + ' kitap eklendi.');
+    onizleme.replaceChildren(p(`${n} kitap eklendi, ${kalan.length} kitap eklenemedi:`), h('div', { class: 'kutu' }, h('table', {}, kalan.map(([k, x]) => h('tr', {}, h('td', {}, k.baslik), h('td', { class: 'kirmizi' }, x)))))); throw new Error('Eklenemeyenler yukarıda.'); });
+}
+async function birlestir(m, bitti) {
+  const yazar = m.tur === 'yazar', o = await cagir(yazar ? 'yazar_birlestirme_onizleme' : 'eser_birlestirme_onizleme', { p_kaynak: m.kaynak, p_hedef: m.hedef });
+  sor('Kayıtlar birleştirilsin mi?', [p(['Kalacak: ', h('b', {}, m.hedef_ad)]), p(['Silinecek: ', h('b', {}, m.kaynak_ad)]), liste(yazar ? [['Taşınacak eser', o.tasinan_eser], ['Etkilenecek kitap', o.etkilenen_kitap]] : [['Taşınacak baskı', o.kaynak.baskilar.length], ['Raftaki kayıt', o.kaynak.raf], ['İnceleme', o.kaynak.inceleme], ['Alıntı', o.kaynak.alinti]]), p('Bu işlem geri alınamaz.', 'uyari')], 'Birleştir', async () => { await cagir(yazar ? 'yazar_birlestir' : 'eser_birlestir', { p_kaynak: m.kaynak, p_hedef: m.hedef, ...(yazar ? {} : { p_jeton: o.jeton }) }); await bitti(); bildir('Kayıtlar birleştirildi.'); }, 'bd');
+}
+// Asistanlar gece kendiliginden calisiyor. Kesin olani yaziyor, emin
+// olmadigini buraya birakiyor; yazdigi her sey geri alinabiliyor.
+const ASISTAN = { kapak: ['Kapak asistanı', 'Kapağı olmayan kitaplara kapak arar, bulduğunu onayına sunar. Önce İş Bankası baskısına, yoksa kitabın kendi yayınevine bakar.'], bilgi: ['Bilgi asistanı', 'Eksik sayfa sayısı, basım yılı ve tanıtım yazısını doldurur.'], yazar: ['Yazar asistanı', 'Eksik yazar fotoğrafı ve tanıtımını Vikipedi’den ekler. Aynı kişi iki kez kayıtlıysa haber verir.'], istek: ['İstek asistanı', 'Barkodu okutulup bulunamayan kitapları bulup kataloğa ekler.'] };
+const ALAN_ADI = { cover_url: 'kapak', image_url: 'fotoğraf', page_count: 'sayfa sayısı', published_year: 'basım yılı', description: 'tanıtım yazısı', biography: 'tanıtım', book_id: 'yeni kitap' };
+// Yazilan cumleden isi cikarir. Yapay zeka YOK: bilinen sozcukler is
+// adini, geriye kalan sozcukler yazar ya da kitap adini veriyor.
+const duzle = (m) => String(m).replace(/[ıİ]/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const IS_SOZU = [['kapak', /^kapa[kg]/], ['yazar', /^(yazar|foto|resi?m|biyografi)/], ['bilgi', /^(sayfa|yil|basim|bilgi|aciklama)/], ['istek', /^(istek|istegi|istenen|barkod)/]];
+const DOLGU = /^(eksik(ler|leri|lerini|lerin|ligi|i|ini)?|butun|tum|tumunu|hepsi|hepsini|her|sey|seyi|gorsel\w*|tanitim\w*|sayi\w*|kita[pb]\w*|bul|bulun|bulsana|tamamla|tamamlayin|doldur|ekle|yap|yapsana|getir|ara|duzelt|olan|olmayan\w*|adli|icin|ve|ile|bana|lutfen|sunu|bunu|sunlari|bunlari|su|bu)$/;
+function komut(metin) {
+  const tirnak = /["“”«»]([^"“”«»]+)["“”«»]/.exec(metin), dis = tirnak ? metin.replace(tirnak[0], ' ') : metin;
+  const soz = dis.trim().split(/\s+/).filter(Boolean), d = soz.map(duzle), isler = new Set();
+  const isMi = (x) => IS_SOZU.find(([, r]) => r.test(x)), bosMu = (x) => !x || isMi(x) || DOLGU.test(x);
+  for (const x of d) { const i = isMi(x); if (i) isler.add(i[0]); if (/^gorsel/.test(x)) isler.add('kapak').add('yazar'); }
+  if (d.some((x) => /^tanitim/.test(x)) && !isler.has('yazar')) { isler.add('bilgi'); if (!d.some((x) => /^kita[pb]/.test(x))) isler.add('yazar'); }
+  const yasak = !tirnak && d.some((x) => /^(sil|silin|kaldir|birlestir|degistir)$/.test(x));
+  const adlar = []; const ekle_ = (a) => { a = a.trim(); for (const y of [a, a.replace(/['’][^\s'’]+$/, ''), a.replace(/(n[ıiuü]n|y[ıiuü]|[ıiuü]n|[ıiuü])$/i, '')]) if (duzle(y).length > 2 && !adlar.includes(y)) adlar.push(y); };
+  if (tirnak) ekle_(tirnak[1]);
+  else { let son = soz.length; while (son && bosMu(d[son - 1])) son--; let bas = 0; while (bas < son && bosMu(d[bas])) bas++;
+    if (son) { ekle_(soz.slice(0, son).join(' ')); if (bas) ekle_(soz.slice(bas, son).join(' ')); } }
+  return { isler: [...isler], adlar, yasak, hepsi: !isler.size && d.some((x) => /^(eksik|butun|tum|hepsi|her)/.test(x)) };
+}
+// Isi parca parca yaptirir: bir kosu 12 kayda (yazarda 4'e) bakiyor.
+const SIRA = ['istek', 'kapak', 'yazar', 'bilgi'], bekle_ = (ms) => new Promise((r) => setTimeout(r, ms));
+async function yaptir(plan, yaz, surer) {
+  const t = { yapildi: 0, oneri: 0, bulunamadi: 0 }; let sorun = null;
+  for (const { ad, hedef } of plan) {
+    const parca = ad === 'yazar' ? 4 : 12, grup = hedef ? Array.from({ length: Math.ceil(hedef.length / parca) }, (_, i) => hedef.slice(i * parca, (i + 1) * parca)) : [null];
+    for (let g = 0; g < grup.length && surer(); g++) {
+      const bul = (v) => v.asistanlar.find((x) => x.ad === ad); let a;
+      try { a = bul(await cagir('panel_asistan_calistir', { p_ad: ad, p_hedef: grup[g] })); } catch (x) { if (!/kalmadı/.test(hataMetni(x))) sorun = hataMetni(x); break; }
+      const once_ = a.son, bas = Date.now();
+      do { yaz(`${ASISTAN[ad][0]} çalışıyor. Şu ana kadar ${t.yapildi} tamamlandı, ${t.oneri} öneri, ${t.bulunamadi} kayıt kaynaklarda yok.`); await bekle_(4000); a = bul(await cagir('panel_asistanlar')); }
+      while ((a.son === once_ ? Date.now() - bas < 40000 : a.calisiyor && Date.now() - bas < 170000) && surer());
+      if (a.son === once_) { if (surer()) sorun = ASISTAN[ad][0] + ' başlamadı. Biraz sonra yeniden dene.'; break; }
+      const n = Object.values(a.tur).reduce((x, y) => x + y, 0); for (const k in t) t[k] += a.tur[k] || 0;
+      if (a.hata) sorun = 'Bir kaynak cevap vermedi, kalanlar sonra yeniden denenecek.';
+      if (!hedef && a.sirada && n) grup.push(null); // siradakiler bitene kadar
+    }
+  }
+  return { ...t, sorun };
+}
+function isKutusu(yenile) {
+  const g = gir({ placeholder: 'Örneğin: Tezer Özlü’yü tamamla', autocomplete: 'off', maxLength: 200 }), durum = h('div', { role: 'status' }), kutu = h('form', { class: 'alt' }); let sur = false;
+  const calis = async (plan, ne) => {
+    sur = true; const yazi = p('Başlıyor…'), dur = dugme('Durdur', () => { sur = false; yazi.textContent = 'Durduruluyor…'; }); koy(durum, yazi, dur);
+    try { const r = await yaptir(plan, (m) => { if (sur) yazi.textContent = m; }, () => sur && kutu.isConnected); if (!kutu.isConnected) return;
+      await yenile(); bildir(`${ne}: ${r.yapildi} tamamlandı, ${r.oneri} öneri onayını bekliyor, ${r.bulunamadi} kayıt kaynaklarda yok.${r.sorun ? ' ' + r.sorun : ''}`); } catch (x) { koy(durum); throw x; } finally { sur = false; }
+  };
+  const hedefle = async (x, isler) => { const plan = SIRA.filter((k) => x[k]?.length && (!isler.length || isler.includes(k))).map((ad) => ({ ad, hedef: x[ad] }));
+    if (!plan.length) return koy(durum, p(`“${x.ad}” için bakılacak eksik yok. Daha önce reddettiğin ya da onay bekleyen işlere yeniden bakılmaz.`)); await calis(plan, x.ad); };
+  const yap = async (metin) => {
+    if (sur) throw new Error('Önceki iş sürüyor, bitmesini bekle ya da durdur.'); if (!metin.trim()) return g.focus();
+    const k = komut(metin); if (k.yasak) return koy(durum, p('Asistan silme, birleştirme ve değiştirme yapmaz. Bunları Genel sekmesinden kendin yapabilirsin.'));
+    if (!k.adlar.length) { const l = k.isler.length ? k.isler : k.hepsi ? SIRA : []; if (!l.length) return koy(durum, p('Ne yapılacağını anlayamadım. Hazır düğmelerden birini seç ya da bir yazar veya kitap adı yaz.')); return calis(SIRA.filter((x) => l.includes(x)).map((ad) => ({ ad })), 'İş bitti'); }
+    let l = []; for (const a of k.adlar) { l = await cagir('panel_asistan_hedef', { p_arama: a }); if (l.length) break; }
+    if (!l.length) return koy(durum, p(`“${k.adlar[0]}” adına uyan bir yazar ya da kitap bulunamadı.`));
+    const tam = l.filter((x) => x.tam); if (l.length === 1 || tam.length === 1) return hedefle(tam[0] || l[0], k.isler);
+    koy(durum, p('Hangisi?', 'kalin'), l.map((x) => h('button', { type: 'button', class: 'satir', onclick: () => hedefle(x, k.isler).catch((e) => bildir(e, true)) }, uc(x.ad, x.tur === 'yazar' ? 'Yazar' : 'Kitap'), x.alt && h('span', { class: 'soluk' }, x.alt))));
+  };
+  const git_ = dugme('Yap', () => yap(g.value), 'bp'); kutu.addEventListener('submit', (e) => { e.preventDefault(); git_.click(); });
+  koy(kutu, alan('Ne yapılsın?', g), h('div', { class: 'dugmeler alt' }, git_, [['Eksik kapakları bul'], ['Yazarları tamamla'], ['Eksik bilgileri doldur'], ['İstenen kitapları ekle'], ['Hepsini yap']].map(([m]) => dugme(m, () => yap(m)))), durum);
+  return kutu;
+}
+async function asistanlar() {
+  const v = await cagir('panel_asistanlar'), yenile = () => git('katalog', 'asistan');
+  const karar = (x, k, m) => async () => { await cagir('panel_asistan_karar', { p_id: x.id, p_karar: k }); await yenile(); bildir(m); };
+  const baglanti = (u) => /^https:\/\//.test(u || '') && h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, 'Kaynağı aç');
+  const icerik = (x) => { const y = x.yeni, g = y.cover_url || y.image_url, m = y.description || y.biography;
+    return h('div', { class: 'yan' }, /^https:\/\//.test(g || '') && h('img', { src: g, alt: y.cover_url ? 'Kapak' : 'Fotoğraf', loading: 'lazy' }), h('div', {}, h('b', {}, x.hedef_ad), h('div', { class: 'soluk' }, [ASISTAN[x.asistan][0], x.kaynak, once(x.created_at)].filter(Boolean).join(' · ')), x.neden && h('div', {}, x.neden),
+      y.yazarlar && h('div', { class: 'soluk' }, [y.yazarlar.join(', '), y.yayinevi, y.published_year, y.page_count && y.page_count + ' sayfa'].filter(Boolean).join(' · ')), !y.yazarlar && (y.page_count || y.published_year) && h('div', { class: 'soluk' }, [y.page_count && y.page_count + ' sayfa', y.published_year].filter(Boolean).join(' · ')),
+      m && h('div', { class: 'soluk' }, m.length > 220 ? m.slice(0, 220) + '…' : m), baglanti(y.source_url || y.image_source_url))); };
+  const oneri = (x) => h('div', { class: 'ayar' }, icerik(x), h('div', { class: 'dugmeler' }, x.yeni.ikiz ? dugme('Birleştir', () => birlestir({ tur: 'yazar', kaynak: x.hedef, kaynak_ad: x.hedef_ad, hedef: x.yeni.ikiz, hedef_ad: x.yeni.ikiz_ad }, async () => { await cagir('panel_asistan_karar', { p_id: x.id, p_karar: 'birlestirildi' }); await yenile(); }), 'bp') : dugme('Uygula', karar(x, 'uygula', 'Öneri uygulandı.'), 'bp'), dugme(x.yeni.ikiz ? 'Farklı kişiler' : 'Reddet', karar(x, 'reddet', 'Öneri reddedildi, bir daha sorulmayacak.'))));
+  const yapilan = (x) => h('div', { class: 'ayar' }, icerik(x), h('div', { class: 'dugmeler' }, x.yeni.eklendi !== false && dugme('Geri al', () => sor('Geri alınsın mı?', [p([h('b', {}, x.hedef_ad), ': ', Object.keys(x.yeni).map((k) => ALAN_ADI[k]).filter(Boolean).join(', ')]), p('Asistan bu kayda bir daha dokunmaz.', 'soluk')], 'Geri al', async () => { await cagir('panel_asistan_karar', { p_id: x.id, p_karar: 'geri_al' }); await yenile(); bildir('Geri alındı.'); }, 'bd'))));
+  // Uzun listeler 30'ar geliyor.
+  const parcali = async (durum, satir, bosMetin) => { const yer = h('div', {}), daha = h('div', { class: 'bosluk' }); let n = 0;
+    const yukle = async () => { const l = await cagir('panel_asistan_isleri', { p_durum: durum, p_ad: null, p_atla: n }); n += l.length; yer.append(...l.map(satir)); if (!n) yer.append(bos(bosMetin)); daha.replaceChildren(...(l.length === 30 ? [dugme('Daha fazla', yukle)] : [])); }; await yukle(); return [yer, daha]; };
+  const kart = (a) => { const [ad, is] = ASISTAN[a.ad]; return h('div', { class: 'ayar' }, h('div', {}, h('b', {}, ad), h('div', { class: 'soluk' }, is), h('div', { class: 'soluk' }, [a.calisiyor && 'Şu an çalışıyor', `${a.sirada} kayıt sırada`, `${a.yapildi} çözüldü`, a.oneri && `${a.oneri} öneri`, a.bulunamadi && `${a.bulunamadi} kayıt kaynaklarda yok`, a.son && 'son çalışma ' + once(a.son)].filter(Boolean).join(' · ')), a.hata && h('div', { class: 'sari' }, 'Son çalışmada bir kaynak cevap vermedi, kalanlar sonra yeniden denenecek.')),
+    h('div', { class: 'dugmeler' }, h('span', { class: 'soluk' }, 'Her gece'), h('button', { type: 'button', class: 'anahtar', role: 'switch', 'aria-checked': String(a.acik), 'aria-label': ad + ', her gece çalışsın', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await cagir('panel_asistan_ayar', { p_ad: a.ad, p_acik: !a.acik }); await yenile(); } catch (x) { bildir(x, true); b.disabled = false; } } }, h('i')))); };
+  return [isKutusu(yenile), p(v.dun_gece ? `Son 24 saatte ${v.dun_gece} eksik giderildi${v.oneri ? `, ${v.oneri} öneri seni bekliyor` : ''}.` : v.asistanlar.some((a) => a.acik) ? 'Asistanlar her gece 02.00 ile 06.00 arasında çalışır.' : 'Gece çalışması kapalı. Açtığın asistan her gece kendiliğinden çalışır.'), v.asistanlar.map(kart),
+    h('h2', { class: 'bosluk' }, 'Onayını bekleyenler'), await parcali('oneri', oneri, 'Bekleyen öneri yok.'), h('h2', { class: 'bosluk' }, 'Son yapılanlar'), await parcali('yapildi', yapilan, 'Henüz yapılan bir iş yok.')];
+}
+async function katalog(ne) {
+  const git_ = () => git('katalog', ne), ust = haplar([[undefined, 'Genel'], ['asistan', 'Asistanlar'], ['istek', 'Kitap istekleri'], ['bildirim', 'Bildirimler']], ne, (k) => git('katalog', k));
+  if (ne === 'asistan') return [ust, ...await asistanlar()];
+  if (ne === 'istek') { const { data, error } = await db.from('kitap_istekleri').select('isbn13, aciklama, created_at').eq('durum', 'acik').order('created_at', { ascending: false }).limit(200); if (error) throw error;
+    const g = new Map(); for (const x of data) { const y = g.get(x.isbn13) || { ...x, n: 0, not: [] }; y.n++; if (x.aciklama) y.not.push(x.aciklama); g.set(x.isbn13, y); }
+    const kapat = async (isbn, id) => { const { error: e } = await db.from('kitap_istekleri').update({ durum: id ? 'eklendi' : 'reddedildi', book_id: id || null, kapandi_at: new Date().toISOString() }).eq('isbn13', isbn).eq('durum', 'acik'); if (e) throw e; };
+    return [ust, g.size ? [...g.values()].map((x) => h('div', { class: 'ayar' }, h('div', {}, h('b', {}, x.isbn13), h('div', { class: 'soluk' }, [`${x.n} kişi istedi`, once(x.created_at), ...x.not].join(' · '))), h('div', { class: 'dugmeler' }, dugme('Kataloğa ekle', () => kitapFormu({ isbn13: x.isbn13 }, async () => { const [k] = await cagir('panel_kitap_ara', { p_arama: x.isbn13 }); if (k) await kapat(x.isbn13, k.id); await git_(); }), 'bp'), dugme('Kapat', async () => { await kapat(x.isbn13); await git_(); bildir('İstek kapatıldı.'); })))) : bos('Bekleyen kitap isteği yok.')]; }
+  if (ne === 'bildirim') { const { data, error } = await db.from('katalog_bildirimleri').select('id, tur, aciklama, hedef_baslik, book_id, author_id, created_at, books(title), authors(name)').eq('durum', 'acik').order('created_at', { ascending: false }); if (error) throw error;
+    const T = { kapak_yanlis: 'Kapak yanlış', kapak_yok: 'Kapak yok', yayinevi_eksik: 'Yayınevi eksik', yazar_sorunu: 'Yazar sorunu', diger: 'Diğer' };
+    return [ust, data.length ? data.map((x) => h('div', { class: 'ayar' }, h('div', {}, h('b', {}, x.books?.title || x.authors?.name || x.hedef_baslik || 'Kayıt'), h('div', { class: 'soluk' }, [T[x.tur], once(x.created_at)].join(' · ')), x.aciklama && h('div', {}, x.aciklama)), h('div', { class: 'dugmeler' }, x.book_id && dugme('Düzenle', async () => { const [k] = await cagir('panel_kitap_ara', { p_arama: x.book_id }); if (k) kitapFormu(k); }), x.author_id && dugme('Düzenle', () => yazarFormu(x.author_id)), dugme('Çözüldü', async () => { const { error: e } = await db.from('katalog_bildirimleri').update({ durum: 'cozuldu', cozuldu_at: new Date().toISOString() }).eq('id', x.id); if (e) throw e; await git_(); })))) : bos('Açık katalog bildirimi yok.')]; }
+  const [s, m] = await Promise.all([cagir('katalog_sagligi'), cagir('panel_birlestirme_onerileri')]), enb = Math.max(1, ...EKSIK.map(([k]) => s[k] || 0)), ara = gir({ type: 'search', placeholder: 'Kitap adı, yazar veya ISBN' }), sonuc = h('div', {}); let bekle, istek = 0;
+  const kitapSatiri = (k, yenile) => h('button', { type: 'button', class: 'satir', onclick: () => kitapFormu(k, yenile) }, uc(k.baslik, k.yil || ''), h('span', { class: 'soluk' }, [k.yazarlar?.join(', '), k.yayinevi].filter(Boolean).join(' · ')));
+  const bul = async () => { const bu = ++istek, l = ara.value.trim() ? await cagir('panel_kitap_ara', { p_arama: ara.value }) : []; if (bu === istek) sonuc.replaceChildren(...(l.length ? l.map((k) => kitapSatiri(k, bul)) : ara.value.trim() ? [bos('Buna uyan kitap yok.')] : [])); };
+  ara.addEventListener('input', () => { clearTimeout(bekle); bekle = setTimeout(() => bul().catch((x) => bildir(x, true)), 300); });
+  const ac = async (k, ad) => { const l = await cagir('katalog_sagligi_liste', { p_tur: k, p_limit: 200 }), yenile = () => ac(k, ad); govde.replaceChildren(dugme('← Kataloğa dön', git_), h('h2', { class: 'bosluk' }, `${ad} (${l.length}${l.length === 200 ? '+' : ''})`), ...l.map((x) => h('button', { type: 'button', class: 'satir', onclick: async () => { try { if (x.tur === 'yazar') return await yazarFormu(x.id, yenile); const [b] = await cagir('panel_kitap_ara', { p_arama: x.kitap_id || x.id }); b ? kitapFormu(b, yenile) : bildir('Bu kayıt buradan düzenlenemiyor.', true); } catch (e) { bildir(e, true); } } }, uc(x.ad, 'Düzenle'), x.neden && h('span', { class: 'soluk' }, x.neden)))); };
+  return [ust, h('div', { class: 'dugmeler alt' }, dugme('Kitap ekle', () => kitapFormu({}), 'bp'), dugme('CSV ile toplu ekle', csvEkle), dugme('Yazar ekle', yazarEkle)), alan('Katalogda ara', ara), sonuc,
+    h('div', { class: 'iki esit bosluk' }, h('div', {}, h('h2', {}, 'Eksik ve şüpheli bilgiler'), EKSIK.map(([k, ad]) => h('button', { type: 'button', class: 'satir', disabled: !s[k], onclick: () => ac(k, ad).catch((x) => bildir(x, true)) }, uc(ad, String(s[k] ?? 0)), cubuk((s[k] || 0) / enb)))),
+      h('div', {}, h('h2', {}, 'Aynı kayıt olabilir'), p('Yalnızca yazım farkı olanlar önerilir. Birleştirmeden önce nelerin taşınacağını görürsün.', 'soluk'), m.length ? m.map((x) => h('div', { class: 'ayar' }, h('div', {}, h('div', { class: 'metin k' }, x.hedef_ad + '\n' + x.kaynak_ad), h('span', { class: 'soluk' }, x.tur === 'yazar' ? 'Yazar' : 'Eser')), h('div', { class: 'dugmeler' }, dugme('Birleştir', () => birlestir(x, git_)), dugme('Farklı', async () => { await cagir('panel_birlestirme_reddet', { p_anahtar: x.anahtar }); await git_(); })))) : bos('Öneri yok.')))];
+}
+
+// ------------------------------------------------------------------ duyuru
+async function duyurular() {
+  const v = await cagir('panel_duyurular'), H = { herkes: 'Herkes', aktif: 'Son 30 günde girenler', hedefsiz: 'Hedefi olmayanlar' }; let hedef = 'herkes';
+  const b = gir({ maxLength: 60 }), m = cok({ maxLength: 180, rows: 3 }), ob = h('div', { class: 'kalin' }, 'Başlık'), om = h('div', {}, 'Mesajın burada görünür.'), secim = h('div', {});
+  b.addEventListener('input', () => { ob.textContent = b.value || 'Başlık'; }); m.addEventListener('input', () => { om.textContent = m.value || 'Mesajın burada görünür.'; });
+  const ciz = () => secim.replaceChildren(haplar(Object.keys(H).map((k) => [k, `${H[k]} (${v.sayi[k]})`]), hedef, (k) => { hedef = k; ciz(); })); ciz();
+  return h('div', { class: 'iki esit' }, h('div', {}, h('h2', { class: 'alt' }, 'Yeni duyuru'), alan('Başlık', b), alan('Mesaj', m), p('Kime gitsin', 'kalin'), secim, dugme('Duyuruyu gönder', () => { if (!b.value.trim() || !m.value.trim()) throw new Error('Başlık ve mesaj gerekli.'); sor('Duyuru gönderilsin mi?', [p([h('b', {}, b.value), h('br'), m.value]), p(`${v.sayi[hedef]} kişinin telefonuna bildirim gidecek ve geri alınamaz.`, 'uyari')], 'Gönder', async () => { const n = await cagir('panel_duyuru_gonder', { p_baslik: b.value, p_govde: m.value, p_hedef: hedef }); await git('duyuru'); bildir(n + ' kişiye gönderildi.'); }); }, 'bp'), p('Yalnızca bildirim izni verenlere gider. Günde en fazla 3 duyuru gönderilebilir.', 'soluk bosluk')),
+    h('div', {}, h('h2', { class: 'alt' }, 'Telefonda böyle görünür'), h('div', { class: 'telefon' }, h('div', {}, h('div', { class: 'uc soluk' }, 'Kitaplık', h('span', {}, 'şimdi')), ob, om)), h('h2', { class: 'bosluk' }, 'Öncekiler'), v.gecmis.length ? v.gecmis.map((d) => h('div', { class: 'ayar' }, h('div', {}, d.baslik, h('div', { class: 'soluk' }, `${saatli(d.created_at)} · ${H[d.hedef]} · ${d.alici} kişi`)))) : p('Henüz duyuru gönderilmedi.', 'soluk')));
+}
+
+// ------------------------------------------------------------------ destek
+const KONU = { hesap: 'Hesap ve giriş', kitap: 'Kitap veya yazar', hata: 'Hata bildirimi', oneri: 'Öneri', veri_kopya: 'Verimin kopyası', veri_silme: 'Verilerimin silinmesi', diger: 'Diğer' };
+async function destek(bitmis) {
+  const l = await cagir('panel_destek', { p_bekleyen: !bitmis });
+  const isaretle = async (k, durum, cevap, m) => { await cagir('panel_destek_guncelle', { p_id: k.id, p_durum: durum, p_cevap: cevap || null }); await git('destek', bitmis); rozetler(); bildir(m); };
+  return [haplar([[false, 'Bekleyen'], [true, 'Biten']], !!bitmis, (k) => git('destek', k)), ikili(l, (k) => [uc(KONU[k.konu], once(k.created_at)), h('span', { class: 'soluk' }, k.eposta)], (k) => {
+    const c = cok({ value: k.cevap || '', rows: 5 });
+    return [h('h2', {}, KONU[k.konu]), p(`${k.eposta} · ${saatli(k.created_at)}`, 'soluk'), h('div', { class: 'metin k' }, k.metin), k.son_gun && !bitmis && p('Yasal talep. En geç ' + gun(k.son_gun) + ' tarihine kadar cevaplanmalı.', 'uyari'), k.konu.startsWith('veri') && !bitmis && p('İşlem yapmadan önce talebin gerçekten hesabın sahibinden geldiğini doğrula; forma herkes herhangi bir adres yazabilir.', 'soluk'),
+      k.hesap && h('div', { class: 'alt' }, dugme('Hesabına git: @' + k.hesap.kullanici, () => git('kullanici', k.hesap.kullanici))), alan('Cevabın', c),
+      h('div', { class: 'dugmeler' }, bitmis ? dugme('Yeniden aç', () => isaretle(k, 'bekliyor', null, 'Mesaj yeniden bekleyenlere alındı.')) : [dugme('Postada aç', () => { if (!c.value.trim()) throw new Error('Önce cevabını yaz.'); location.href = `mailto:${encodeURIComponent(k.eposta)}?subject=${encodeURIComponent('Kitaplık: ' + KONU[k.konu])}&body=${encodeURIComponent(c.value)}`; }, 'bp'), dugme('Cevaplandı olarak işaretle', () => isaretle(k, 'cevaplandi', c.value, 'Cevaplandı olarak işaretlendi.')), dugme('Cevapsız kapat', () => isaretle(k, 'kapandi', null, 'Mesaj kapatıldı.')), dugme('Hazır cevap', () => { c.value = 'Merhaba,\n\nMesajınız için teşekkür ederiz. Konuyu inceliyoruz, en kısa sürede size dönüş yapacağız.\n\nKitaplık'; })]),
+      p('Cevap kendi posta uygulamandan gider, panel e-posta göndermez.', 'soluk bosluk')];
+  }, bitmis ? 'Henüz biten mesaj yok.' : 'Cevap bekleyen mesaj yok.')];
+}
+
+// ------------------------------------------------------------------ istatistik
+async function istatistik() {
+  const v = await cagir('panel_istatistik'), t = Object.values(v.dagilim || {}).reduce((a, b) => a + b, 0) || 1, k = v.kalicilik, G = { quote: 'Alıntı', review: 'İnceleme', discussion: 'Düşünce', yorum: 'Yorum' };
+  const kis = (x) => { const d = new Date(x + 'T12:00'); return d.getDate() + '.' + (d.getMonth() + 1); }, oran = (a, b, m) => h('p', {}, h('b', { class: 'metin' }, b ? '%' + Math.round(a / b * 100) : '–'), h('br'), b ? `${m} (${b} kişiden ${a})` : m + ' (henüz ölçülecek kadar eski üye yok)');
+  return [h('h2', {}, 'Haftalık etkin okur, son 12 hafta'), p('Paylaşan, yorum yapan, beğenen, takip eden veya rafına kitap ekleyen kişiler. Yalnızca açıp bakanlar sayılmaz.', 'soluk'), sutunlar(v.haftalar.map((x) => [kis(x.hafta), x.aktif]), 'Haftalık etkin okur'),
+    h('h2', { class: 'bosluk alt' }, 'Haftalık yeni üye'), sutunlar(v.haftalar.map((x) => [kis(x.hafta), x.yeni]), 'Haftalık yeni üye'),
+    h('div', { class: 'iki esit bosluk' }, h('div', {}, h('h2', {}, 'En çok rafa eklenenler'), v.kitaplar.length ? liste(v.kitaplar.map((x) => [x.ad, x.okur + ' okur'])) : bos('Veri yok.')), h('div', {}, h('h2', {}, 'Ne paylaşılıyor'), Object.entries(G).map(([a, ad]) => { const n = v.dagilim?.[a] || 0; return h('div', { class: 'alan' }, uc(ad, String(n)), cubuk(n / t)); }), h('h2', { class: 'bosluk' }, 'Kalıcılık'), oran(k.hafta_donen, k.hafta_taban, 'Üye olduktan bir hafta sonra da etkin'), oran(k.ay_donen, k.ay_taban, 'Bir ay sonra da etkin')))];
+}
+
+// ------------------------------------------------------------------ sistem
+async function sistem() {
+  const v = await cagir('panel_sistem'), a = v.ayarlar, yaz = async (k, d, m) => { await cagir('panel_ayar_yaz', { p_anahtar: k, p_deger: d }); await git('sistem'); bildir(m); };
+  const mesaj = cok({ value: a.bakim.mesaj || '', rows: 2, maxLength: 300 }), surum = gir({ value: a.guncelleme.en_dusuk || '' }), kelime = cok({ value: (a.yasakli_kelimeler.liste || []).join('\n'), rows: 5 });
+  const anahtar = (k, ad, not, tehlike) => { const acik = !!a[k].acik; return h('div', { class: 'ayar' }, h('span', {}, ad, h('span', { class: 'soluk' }, h('br'), not)), h('button', { type: 'button', role: 'switch', class: 'anahtar', 'aria-checked': String(acik), 'aria-label': ad, onclick: () => { const yeni = !acik; const d = { acik: yeni, ...(k === 'bakim' ? { mesaj: mesaj.value.trim() } : k === 'guncelleme' ? { en_dusuk: surum.value.trim() } : {}) };
+    if (k === 'bakim' && yeni && !d.mesaj) return bildir(new Error('Önce gösterilecek mesajı yaz.'), true); if (k === 'guncelleme' && yeni && !/^\d+\.\d+\.\d+$/.test(d.en_dusuk)) return bildir(new Error('Sürümü 1.0.4 biçiminde yaz.'), true);
+    sor(ad + (yeni ? ' açılsın mı?' : ' kapatılsın mı?'), p(tehlike(yeni), 'uyari'), yeni ? 'Aç' : 'Kapat', () => yaz(k, d, 'Ayar kaydedildi.')); } }, h('i'))); };
+  return h('div', { class: 'iki esit' }, h('div', {}, h('h2', {}, 'Durum'), liste([['Veritabanı boyutu', (v.veritabani_bayt / 1048576).toFixed(0) + ' MB'], ['Bildirim alabilen cihaz', v.cihaz], ['Son 24 saatte bildirim', v.bildirim_gun], ['Son üyelik', v.son_kayit ? once(v.son_kayit) : '–']]), h('h2', {}, 'Diğer paneller'), h('ul', {}, [['Çökme raporları (Firebase)', 'https://console.firebase.google.com/'], ['İndirme ve yorumlar (App Store)', 'https://appstoreconnect.apple.com/apps/6819248583'], ['Veritabanı ve yedekler (Supabase)', 'https://supabase.com/dashboard/project/pwqyrqwwanlkzgavxoyi']].map(([ad, u]) => h('li', {}, h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, ad))))),
+    h('div', {}, h('h2', {}, 'Uygulama ayarları'), anahtar('uyelik', 'Yeni üyelik', 'Kapatınca kimse yeni hesap açamaz', (y) => y ? 'Herkes yeniden üye olabilecek.' : 'Kimse yeni hesap açamayacak. Var olan üyeler etkilenmez.'), anahtar('mesajlasma', 'Mesajlaşma', 'Sorun olursa geçici olarak kapat', (y) => y ? 'Mesajlaşma yeniden açılacak.' : 'Kimse mesaj gönderemeyecek. Eski mesajlar okunabilir.'),
+      anahtar('bakim', 'Bilgi mesajı', 'Uygulamanın üstünde kısa bir yazı gösterir (1.0.4 ve sonrası)', (y) => y ? 'Mesaj bütün kullanıcılara görünecek.' : 'Mesaj kaldırılacak.'), alan('Mesaj', mesaj), anahtar('guncelleme', 'Güncelleme uyarısı', 'Bu sürümden eskileri mağazaya yönlendirir (1.0.4 ve sonrası)', (y) => y ? surum.value + ' sürümünden eski uygulamalar mağazaya yönlendirilecek. Bu sürümün App Store’da yayında olduğundan emin ol.' : 'Uyarı kaldırılacak.'), alan('En düşük sürüm', surum),
+      h('h2', { class: 'bosluk' }, 'Yasaklı kelimeler'), p('Bunları içeren paylaşımlar İçerikler bölümünde işaretlenir, kendiliğinden silinmez.', 'soluk'), alan('Her satıra bir kelime', kelime), dugme('Kelimeleri kaydet', () => yaz('yasakli_kelimeler', { liste: [...new Set(kelime.value.split('\n').map((x) => x.trim()).filter(Boolean))] }, 'Kelimeler kaydedildi.'), 'bp')));
+}
+
+// ------------------------------------------------------------------ gecmis
+const ISLEM = { asistan_ayar: 'Asistanı açtı ya da kapattı', asistan_uygula: 'Asistan önerisini uyguladı', asistan_reddet: 'Asistan önerisini reddetti', asistan_geri_al: 'Asistanın işini geri aldı', kitap_duzenle: 'Kitabı düzenledi', kitap_ekle: 'Kitap ekledi', kitap_sil: 'Kitap sildi', yazar_adi: 'Yazarın adını değiştirdi', yazar_ekle: 'Yazar ekledi', yazar_duzenle: 'Yazarı düzenledi', yazar_birlestir: 'Yazarları birleştirdi', eser_birlestir: 'Eserleri birleştirdi', baski_sirasi: 'Baskı sırasını değiştirdi', baski_sirasi_sifirla: 'Baskı sırasını sıfırladı', icerik_kaldir: 'İçerik kaldırdı', icerik_geri_getir: 'İçeriği geri getirdi', hesap_kisitla: 'Hesabı kısıtladı', hesap_kisit_kaldir: 'Hesap kısıtlamasını kaldırdı', sikayet_kaldir: 'Şikayet üzerine içerik kaldırdı', sikayet_kaldir_sustur: 'Şikayet üzerine kaldırıp susturdu', sikayet_sustur: 'Şikayet üzerine susturdu', sikayet_kapat: 'Şikayeti sorun yok diye kapattı', sikayet_geri_al: 'Şikayet kararını geri aldı', duyuru_gonder: 'Duyuru gönderdi', ayar_degistir: 'Ayar değiştirdi', veri_disa_aktar: 'Kullanıcı verisini indirdi', destek_cevaplandi: 'Destek mesajını cevapladı', destek_kapandi: 'Destek mesajını kapattı', destek_bekliyor: 'Destek mesajını yeniden açtı', birlestirme_reddet: 'Birleştirme önerisini reddetti' };
+async function gecmis() {
+  const govde_ = h('tbody', {}), daha = h('div', { class: 'bosluk' }); let n = 0;
+  const yukle = async () => { const l = await cagir('panel_gecmis', { p_atla: n }); n += l.length; govde_.append(...l.map((x) => h('tr', {}, h('td', {}, saatli(x.created_at)), h('td', {}, x.yapan || 'Silinmiş hesap'), h('td', {}, ISLEM[x.islem] || x.islem, x.hedef_ad && h('div', { class: 'soluk' }, x.hedef_ad), x.yeni?.neden && h('div', { class: 'soluk' }, 'Neden: ' + x.yeni.neden))))); daha.replaceChildren(...(l.length === 50 ? [dugme('Daha eski', yukle)] : [])); };
+  const [, s] = await Promise.all([yukle(), cagir('panel_sistem')]);
+  return [h('h2', {}, 'Son işlemler'), h('div', { class: 'kutu' }, h('table', {}, h('thead', {}, h('tr', {}, ['Zaman', 'Kim', 'Ne yaptı'].map((x) => h('th', { scope: 'col' }, x)))), govde_)), daha, h('h2', { class: 'bosluk' }, 'Yöneticiler'),
+    h('div', { class: 'kutu' }, h('table', {}, h('thead', {}, h('tr', {}, ['Kişi', 'Eklendi', 'İki adımlı doğrulama'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, s.yoneticiler.map((y) => h('tr', {}, h('td', {}, `${y.ad} (@${y.kullanici})`), h('td', {}, gun(y.eklendi)), h('td', { class: y.iki_adim ? 'yesil' : 'sari' }, y.iki_adim ? 'Kurulu' : 'Kurulmamış')))))), p('Yönetici ekleme ve çıkarma bilerek yalnızca Supabase’den yapılıyor. Böylece panel ele geçirilse bile yeni yönetici açılamaz.', 'soluk bosluk')];
+}
+
+basla().catch((x) => { girisEkrani(); bildir(x, true); });
+})();
