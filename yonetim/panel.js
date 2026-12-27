@@ -262,13 +262,13 @@ async function birlestir(m, bitti) {
 }
 // Asistanlar gece kendiliginden calisiyor. Kesin olani yaziyor, emin
 // olmadigini buraya birakiyor; yazdigi her sey geri alinabiliyor.
-const ASISTAN = { kapak: ['Kapak asistanı', 'Kapağı olmayan kitaplara kapak arar, bulduğunu onayına sunar. Önce İş Bankası baskısına, yoksa kitabın kendi yayınevine bakar.'], bilgi: ['Bilgi asistanı', 'Eksik sayfa sayısı, basım yılı ve tanıtım yazısını doldurur.'], kunye: ['Künye asistanı', 'Eksik ISBN ve yayınevini bulur, hepsini onayına sunar. ISBN’in o yayınevine ait olup olmadığını da kontrol eder.'], yazar: ['Yazar asistanı', 'Eksik yazar fotoğrafı ve tanıtımını Vikipedi’den ekler. Aynı kişi iki kez kayıtlıysa haber verir.'], istek: ['İstek asistanı', 'Barkodu okutulup bulunamayan kitapları bulup kataloğa ekler.'], eser: ['Kitap arama', ''] };
+const ASISTAN = { guncel: ['Güncel baskı asistanı', 'Yalnızca eski baskısı olan kitabın ISBN’li ve kapaklı güncel baskısını bulur. Onaylarsan yeni baskı olarak eklenir, eskisi silinmez.'], kapak: ['Kapak asistanı', 'Kapağı olmayan kitaplara kapak arar, bulduğunu onayına sunar. Önce İş Bankası baskısına, yoksa kitabın kendi yayınevine bakar.'], bilgi: ['Bilgi asistanı', 'Eksik sayfa sayısı, basım yılı ve tanıtım yazısını doldurur.'], kunye: ['Künye asistanı', 'Eksik ISBN ve yayınevini bulur, hepsini onayına sunar. ISBN’in o yayınevine ait olup olmadığını da kontrol eder.'], yazar: ['Yazar asistanı', 'Eksik yazar fotoğrafı ve tanıtımını Vikipedi’den ekler. Aynı kişi iki kez kayıtlıysa haber verir.'], istek: ['İstek asistanı', 'Barkodu okutulup bulunamayan kitapları bulup kataloğa ekler.'], eser: ['Kitap arama', ''] };
 const ALAN_ADI = { isbn_13: 'ISBN', publisher_id: 'yayınevi', cover_url: 'kapak', image_url: 'fotoğraf', page_count: 'sayfa sayısı', published_year: 'basım yılı', description: 'tanıtım yazısı', biography: 'tanıtım', book_id: 'yeni kitap' };
 // Yazilan cumleden isi cikarir. Yapay zeka YOK: bilinen sozcukler is
 // adini, geriye kalan sozcukler yazar ya da kitap adini veriyor.
 const duzle = (m) => String(m).replace(/[ıİ]/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const IS_SOZU = [['kunye', /^(isbn|kunye|yayinev|yayinci)/], ['kapak', /^kapa[kg]/], ['yazar', /^(yazar|foto|resi?m|biyografi)/], ['bilgi', /^(sayfa|yil|basim|bilgi|aciklama)/], ['istek', /^(istek|istegi|istenen|barkod)/]];
-const DOLGU = /^(eksik(ler|leri|lerini|lerin|ligi|i|ini)?|butun|tum|tumunu|hepsi|hepsini|her|sey|seyi|gorsel\w*|tanitim\w*|sayi\w*|kita[pb]\w*|bul|bulun|bulsana|tamamla|tamamlayin|doldur|ekle|yap|yapsana|getir|ara|duzelt|olan|olmayan\w*|adli|icin|ve|ile|bana|lutfen|sunu|bunu|sunlari|bunlari|su|bu|kontrol|et|edin|etsin|eder|misin|bak|incele|denetle|toplu\w*|\d{1,2})$/;
+const IS_SOZU = [['guncel', /^(guncel|baski|yenibaski)/], ['kunye', /^(isbn|kunye|yayinev|yayinci)/], ['kapak', /^kapa[kg]/], ['yazar', /^(yazar|foto|resi?m|biyografi)/], ['bilgi', /^(sayfa|yil|basim|bilgi|aciklama)/], ['istek', /^(istek|istegi|istenen|barkod)/]];
+const DOLGU = /^(eksik(ler|leri|lerini|lerin|ligi|i|ini)?|butun|tum|tumunu|hepsi|hepsini|her|sey|seyi|gorsel\w*|tanitim\w*|sayi\w*|kita[pb]\w*|bul|bulun|bulsana|tamamla|tamamlayin|doldur|ekle|yap|yapsana|getir|ara|duzelt|olan|olmayan\w*|adli|icin|ve|ile|bana|lutfen|sunu|bunu|sunlari|bunlari|su|bu|kontrol|et|edin|etsin|eder|misin|bak|incele|denetle|toplu\w*|son|yeni|en|\d{1,2})$/;
 function komut(metin) {
   const tirnak = /["“”«»]([^"“”«»]+)["“”«»]/.exec(metin), dis = tirnak ? metin.replace(tirnak[0], ' ') : metin;
   const soz = dis.trim().split(/\s+/).filter(Boolean), d = soz.map(duzle), isler = new Set();
@@ -283,7 +283,7 @@ function komut(metin) {
   return { isler: [...isler], adlar, yasak, kontrol: isler.has('kapak') && d.some((x) => /^(kontrol|incele|denetle|bak$)/.test(x)), ekle: d.some((x) => /^ekle/.test(x)) && d.some((x) => /^kita[pb]/.test(x)), hepsi: !isler.size && d.some((x) => /^(eksik|butun|tum|hepsi|her)/.test(x)) };
 }
 // Isi parca parca yaptirir: bir kosu 12 kayda (yazarda 4'e) bakiyor.
-const SIRA = ['istek', 'kapak', 'kunye', 'yazar', 'bilgi'], bekle_ = (ms) => new Promise((r) => setTimeout(r, ms));
+const SIRA = ['istek', 'guncel', 'kapak', 'kunye', 'yazar', 'bilgi'], bekle_ = (ms) => new Promise((r) => setTimeout(r, ms));
 async function yaptir(plan, yaz, surer) {
   const t = { yapildi: 0, oneri: 0, bulunamadi: 0 }; let sorun = null;
   for (const { ad, hedef, baslat } of plan) {
@@ -351,7 +351,7 @@ function isKutusu(yenile) {
     koy(durum, p('Hangisi?', 'kalin'), l.map((x) => h('button', { type: 'button', class: 'satir', onclick: () => hedefle(x, k.isler).catch((e) => bildir(e, true)) }, uc(x.ad, x.tur === 'yazar' ? 'Yazar' : 'Kitap'), x.alt && h('span', { class: 'soluk' }, x.alt))));
   };
   const git_ = dugme('Yap', () => yap(g.value), 'bp'); kutu.addEventListener('submit', (e) => { e.preventDefault(); git_.click(); });
-  koy(kutu, alan('Ne yapılsın?', g), h('div', { class: 'dugmeler alt' }, git_, [['Eksik kapakları bul'], ['Yazarları tamamla'], ['Eksik bilgileri doldur'], ['ISBN ve yayınevlerini bul'], ['İstenen kitapları ekle'], ['Hepsini yap']].map(([m]) => dugme(m, () => yap(m))), dugme('Yazarın kitaplarını ekle', eserSor), dugme('Yazarın kapaklarını kontrol et', kapakSor)), durum);
+  koy(kutu, alan('Ne yapılsın?', g), h('div', { class: 'dugmeler alt' }, git_, [['Eksik kapakları bul'], ['Yazarları tamamla'], ['Eksik bilgileri doldur'], ['Güncel baskıları bul'], ['ISBN ve yayınevlerini bul'], ['İstenen kitapları ekle'], ['Hepsini yap']].map(([m]) => dugme(m, () => yap(m))), dugme('Yazarın kitaplarını ekle', eserSor), dugme('Yazarın kapaklarını kontrol et', kapakSor)), durum);
   return kutu;
 }
 async function asistanlar() {
@@ -377,7 +377,7 @@ async function asistanlar() {
   const icerik = (x) => { const y = x.yeni, g = y.cover_url || y.image_url, m = y.description || y.biography;
     return h('div', { class: 'yan' }, /^https:\/\//.test(g || '') && h('img', { src: g, alt: y.cover_url ? 'Kapak' : 'Fotoğraf', loading: 'lazy' }), h('div', {}, h('b', {}, x.hedef_ad), h('div', { class: 'soluk' }, [ASISTAN[x.asistan]?.[0], x.kaynak, once(x.created_at)].filter(Boolean).join(' · ')), x.neden && h('div', {}, x.neden),
       y.yazarlar && h('div', { class: 'soluk' }, [y.yazarlar.join(', '), y.yayinevi, y.published_year, y.page_count && y.page_count + ' sayfa'].filter(Boolean).join(' · ')), !y.yazarlar && (y.page_count || y.published_year) && h('div', { class: 'soluk' }, [y.page_count && y.page_count + ' sayfa', y.published_year].filter(Boolean).join(' · ')),
-      (y.isbn_13 || (y.yayinevi && !y.yazarlar)) && h('div', { class: 'kalin' }, [y.isbn_13 && 'ISBN ' + y.isbn_13, y.yayinevi && y.yayinevi + (y.yeni_yayinevi ? ' (yeni)' : '')].filter(Boolean).join(' · ')),
+      y.isbn13 && h('div', { class: 'kalin' }, 'ISBN ' + y.isbn13), (y.isbn_13 || (y.yayinevi && !y.yazarlar)) && h('div', { class: 'kalin' }, [y.isbn_13 && 'ISBN ' + y.isbn_13, y.yayinevi && y.yayinevi + (y.yeni_yayinevi ? ' (yeni)' : '')].filter(Boolean).join(' · ')),
       m && h('div', { class: 'soluk' }, m.length > 220 ? m.slice(0, 220) + '…' : m), baglanti(y.source_url || y.image_source_url))); };
   const oneri = (x) => { const o = { x };
     // Birlestirme geri alinamiyor; toplu onaya girmiyor, kendi penceresi var.
