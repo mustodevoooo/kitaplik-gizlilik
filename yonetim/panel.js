@@ -264,7 +264,7 @@ const ALAN_ADI = { cover_url: 'kapak', image_url: 'fotoğraf', page_count: 'sayf
 // adini, geriye kalan sozcukler yazar ya da kitap adini veriyor.
 const duzle = (m) => String(m).replace(/[ıİ]/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const IS_SOZU = [['kapak', /^kapa[kg]/], ['yazar', /^(yazar|foto|resi?m|biyografi)/], ['bilgi', /^(sayfa|yil|basim|bilgi|aciklama)/], ['istek', /^(istek|istegi|istenen|barkod)/]];
-const DOLGU = /^(eksik(ler|leri|lerini|lerin|ligi|i|ini)?|butun|tum|tumunu|hepsi|hepsini|her|sey|seyi|gorsel\w*|tanitim\w*|sayi\w*|kita[pb]\w*|bul|bulun|bulsana|tamamla|tamamlayin|doldur|ekle|yap|yapsana|getir|ara|duzelt|olan|olmayan\w*|adli|icin|ve|ile|bana|lutfen|sunu|bunu|sunlari|bunlari|su|bu|\d{1,2})$/;
+const DOLGU = /^(eksik(ler|leri|lerini|lerin|ligi|i|ini)?|butun|tum|tumunu|hepsi|hepsini|her|sey|seyi|gorsel\w*|tanitim\w*|sayi\w*|kita[pb]\w*|bul|bulun|bulsana|tamamla|tamamlayin|doldur|ekle|yap|yapsana|getir|ara|duzelt|olan|olmayan\w*|adli|icin|ve|ile|bana|lutfen|sunu|bunu|sunlari|bunlari|su|bu|kontrol|et|edin|etsin|eder|misin|bak|incele|denetle|toplu\w*|\d{1,2})$/;
 function komut(metin) {
   const tirnak = /["“”«»]([^"“”«»]+)["“”«»]/.exec(metin), dis = tirnak ? metin.replace(tirnak[0], ' ') : metin;
   const soz = dis.trim().split(/\s+/).filter(Boolean), d = soz.map(duzle), isler = new Set();
@@ -276,7 +276,7 @@ function komut(metin) {
   if (tirnak) ekle_(tirnak[1]);
   else { let son = soz.length; while (son && bosMu(d[son - 1])) son--; let bas = 0; while (bas < son && bosMu(d[bas])) bas++;
     if (son) { ekle_(soz.slice(0, son).join(' ')); if (bas) ekle_(soz.slice(bas, son).join(' ')); } }
-  return { isler: [...isler], adlar, yasak, ekle: d.some((x) => /^ekle/.test(x)) && d.some((x) => /^kita[pb]/.test(x)), hepsi: !isler.size && d.some((x) => /^(eksik|butun|tum|hepsi|her)/.test(x)) };
+  return { isler: [...isler], adlar, yasak, kontrol: isler.has('kapak') && d.some((x) => /^(kontrol|incele|denetle|bak$)/.test(x)), ekle: d.some((x) => /^ekle/.test(x)) && d.some((x) => /^kita[pb]/.test(x)), hepsi: !isler.size && d.some((x) => /^(eksik|butun|tum|hepsi|her)/.test(x)) };
 }
 // Isi parca parca yaptirir: bir kosu 12 kayda (yazarda 4'e) bakiyor.
 const SIRA = ['istek', 'kapak', 'yazar', 'bilgi'], bekle_ = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -315,19 +315,39 @@ function isKutusu(yenile) {
     await calis([{ ad: 'eser', baslat: v }], v.yazar);
   };
   const eserSor = () => { if (sur) throw new Error('Önceki iş sürüyor, bitmesini bekle ya da durdur.'); const a = gir({ placeholder: 'Örneğin: İsmet Özel', autocomplete: 'off', maxLength: 80 }); sor('Yazarın kitaplarını ekle', [p('Katalogda olmayan kitapları aranır ve onayına sunulur. Sen onaylamadan hiçbiri eklenmez.', 'soluk'), alan('Yazarın adı', a)], 'Kitaplarını bul', async () => { if (duzle(a.value).length < 3) throw new Error('Yazarın adını yaz.'); eserAra({ p_ad: a.value.trim() }).catch((e) => bildir(e, true)); }); };
+  // Yazarin butun kitaplari kapaklariyla: eksikler secili geliyor, tek
+  // tusla hepsine araniyor. Dolu kapaga asistan dokunmaz, elle duzeltilir.
+  const kapakKontrol = async (ad) => {
+    const l = (await cagir('panel_asistan_hedef', { p_arama: ad })).filter((x) => x.tur === 'yazar'), tam = l.filter((x) => x.tam), y = tam.length === 1 ? tam[0] : l.length === 1 ? l[0] : null;
+    if (!l.length) return koy(durum, p(`“${ad}” adında bir yazar katalogda yok.`));
+    if (!y) return koy(durum, p('Hangi yazar?', 'kalin'), l.map((x) => h('button', { type: 'button', class: 'satir', onclick: () => kapakKontrol(x.ad).catch((e) => bildir(e, true)) }, uc(x.ad, 'Seç'))));
+    const { data, error } = await db.from('books').select('id, title, cover_url').contains('authors', [y.ad]).order('title', { ascending: true }); if (error) throw error;
+    if (!data.length) return koy(durum, p(`“${y.ad}” adına kayıtlı kitap yok.`));
+    const kutular = [], yok = data.filter((b) => !b.cover_url).length, ara = dugme('', async () => { const s = kutular.filter((k) => k.checked).map((k) => k.value); if (!s.length) throw new Error('Önce en az bir kitap seç.'); await calis([{ ad: 'kapak', hedef: s }], y.ad); }, 'bp');
+    const say = () => { ara.textContent = `Seçilenlere kapak ara (${kutular.filter((k) => k.checked).length})`; hepsi.checked = kutular.length > 0 && kutular.every((k) => k.checked); };
+    const hepsi = h('input', { type: 'checkbox', onchange: () => { for (const k of kutular) k.checked = hepsi.checked; say(); } });
+    const kart = (b) => { const not = h('div', { class: 'soluk' }), aranir = !b.cover_url && y.kapak.includes(b.id), kutu = aranir && h('input', { type: 'checkbox', value: b.id, checked: true, onchange: say, 'aria-label': b.title + ' için kapak ara' }); if (kutu) kutular.push(kutu);
+      not.textContent = b.cover_url ? '' : aranir ? 'Kapak yok' : 'Kapak yok; önerisi bekliyor ya da reddedildi';
+      const resim = /^https:\/\//.test(b.cover_url || '') ? h('img', { src: b.cover_url, alt: b.title + ' kapağı', loading: 'lazy', onerror: () => { resim.replaceWith(h('div', { class: 'bosk' })); not.textContent = 'Kapak açılmıyor'; } }) : h('div', { class: 'bosk' });
+      return h('div', {}, kutu ? h('label', { class: 'sec' }, kutu, resim) : resim, h('div', {}, b.title), not, dugme('Düzenle', async () => { const [k] = await cagir('panel_kitap_ara', { p_arama: b.id }); if (!k) throw new Error('Kitap bulunamadı.'); kitapFormu(k, () => kapakKontrol(y.ad)); })); };
+    const kartlar = data.map(kart); say();
+    koy(durum, p(`${y.ad}: ${data.length} kitap, ${yok ? `${yok} tanesinin kapağı yok` : 'hepsinin kapağı var'}.`, 'kalin'), kutular.length > 0 && h('div', { class: 'toplu' }, h('label', { class: 'sec' }, hepsi, 'Hepsini seç'), ara), h('div', { class: 'kapaklar' }, kartlar), p('Yanlış duran bir kapağı Düzenle ile değiştirebilirsin.', 'soluk'));
+  };
+  const kapakSor = () => { if (sur) throw new Error('Önceki iş sürüyor, bitmesini bekle ya da durdur.'); const a = gir({ placeholder: 'Örneğin: İsmet Özel', autocomplete: 'off', maxLength: 80 }); sor('Yazarın kapaklarını kontrol et', [p('Yazarın bütün kitapları kapaklarıyla listelenir. Eksik olanlar için toplu arama yapabilirsin.', 'soluk'), alan('Yazarın adı', a)], 'Kapakları göster', async () => { if (duzle(a.value).length < 3) throw new Error('Yazarın adını yaz.'); kapakKontrol(a.value.trim()).catch((e) => bildir(e, true)); }); };
   const yap = async (metin) => {
     if (sur) throw new Error('Önceki iş sürüyor, bitmesini bekle ya da durdur.'); if (!metin.trim()) return g.focus();
     const k = komut(metin); if (k.yasak) return koy(durum, p('Asistan silme, birleştirme ve değiştirme yapmaz. Bunları Genel sekmesinden kendin yapabilirsin.'));
     if (!k.adlar.length) { const l = k.isler.length ? k.isler : k.hepsi ? SIRA : []; if (!l.length) return koy(durum, p('Ne yapılacağını anlayamadım. Hazır düğmelerden birini seç ya da bir yazar veya kitap adı yaz.')); return calis(SIRA.filter((x) => l.includes(x)).map((ad) => ({ ad })), 'İş bitti'); }
     // "İsmet Özel'in olmayan 5 kitabını ekle, varsa…": ad, ilk kesme isaretine kadar.
     if (k.ekle) { const kesme = /^\s*(?:yazar\s+)?([^'’]{3,60})['’]/i.exec(metin), l = [...(kesme ? [kesme[1].trim()] : []), ...k.adlar]; for (const a of l) if ((await cagir('panel_asistan_hedef', { p_arama: a })).some((x) => x.tur === 'yazar' && x.tam)) return eserAra({ p_ad: a }); if (l[0].split(/\s+/).length < 6) return eserAra({ p_ad: l[0] }); }
+    if (k.kontrol) { for (const a of k.adlar) if ((await cagir('panel_asistan_hedef', { p_arama: a })).some((x) => x.tur === 'yazar')) return kapakKontrol(a); }
     let l = []; for (const a of k.adlar) { l = await cagir('panel_asistan_hedef', { p_arama: a }); if (l.length) break; }
     if (!l.length) return koy(durum, p(k.adlar[0].split(/\s+/).length > 6 ? 'Uzun cümleleri anlayamıyorum. Yalnızca adı ve işi yaz: “İsmet Özel’i tamamla” ya da “İsmet Özel’in kitaplarını ekle”.' : `“${k.adlar[0]}” adına uyan bir yazar ya da kitap bulunamadı.`));
     const tam = l.filter((x) => x.tam); if (l.length === 1 || tam.length === 1) return hedefle(tam[0] || l[0], k.isler);
     koy(durum, p('Hangisi?', 'kalin'), l.map((x) => h('button', { type: 'button', class: 'satir', onclick: () => hedefle(x, k.isler).catch((e) => bildir(e, true)) }, uc(x.ad, x.tur === 'yazar' ? 'Yazar' : 'Kitap'), x.alt && h('span', { class: 'soluk' }, x.alt))));
   };
   const git_ = dugme('Yap', () => yap(g.value), 'bp'); kutu.addEventListener('submit', (e) => { e.preventDefault(); git_.click(); });
-  koy(kutu, alan('Ne yapılsın?', g), h('div', { class: 'dugmeler alt' }, git_, [['Eksik kapakları bul'], ['Yazarları tamamla'], ['Eksik bilgileri doldur'], ['İstenen kitapları ekle'], ['Hepsini yap']].map(([m]) => dugme(m, () => yap(m))), dugme('Yazarın kitaplarını ekle', eserSor)), durum);
+  koy(kutu, alan('Ne yapılsın?', g), h('div', { class: 'dugmeler alt' }, git_, [['Eksik kapakları bul'], ['Yazarları tamamla'], ['Eksik bilgileri doldur'], ['İstenen kitapları ekle'], ['Hepsini yap']].map(([m]) => dugme(m, () => yap(m))), dugme('Yazarın kitaplarını ekle', eserSor), dugme('Yazarın kapaklarını kontrol et', kapakSor)), durum);
   return kutu;
 }
 async function asistanlar() {
