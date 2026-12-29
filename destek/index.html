@@ -43,6 +43,29 @@
   anlayışın için teşekkürler.
 </div>
 
+<h2 id="yaz">Bize yazın</h2>
+<form class="form" id="destek-formu">
+  <label for="eposta">E-posta adresiniz</label>
+  <input id="eposta" name="eposta" type="email" autocomplete="email" required maxlength="200">
+  <label for="konu">Konu</label>
+  <select id="konu" name="konu">
+    <option value="hesap">Hesap ve giriş</option>
+    <option value="kitap">Kitap veya yazar</option>
+    <option value="hata">Hata bildirimi</option>
+    <option value="oneri">Öneri</option>
+    <option value="veri_kopya">Verilerimin kopyası</option>
+    <option value="veri_silme">Verilerimin silinmesi</option>
+    <option value="diger">Diğer</option>
+  </select>
+  <label for="metin">Mesajınız</label>
+  <textarea id="metin" name="metin" rows="6" required minlength="5" maxlength="3000"></textarea>
+  <div class="tuzak" aria-hidden="true"><label for="site">Boş bırakın</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
+  <p class="kucuk">E-posta adresiniz ve mesajınız yalnızca talebinizi yanıtlamak için kullanılır. Ayrıntılar <a href="../gizlilik/">Gizlilik Politikası</a>'ndadır.</p>
+  <button type="submit">Gönder</button>
+  <p id="form-durum" role="status"></p>
+</form>
+<noscript><p>Form için JavaScript gerekir. Dilerseniz doğrudan e-posta gönderebilirsiniz.</p></noscript>
+
 <h2>Hesabımı nasıl silerim?</h2>
 <p>
   Hesabını uygulamanın içinden, kimseye sormadan silebilirsin:
@@ -117,5 +140,6 @@
 </footer>
 
 </main>
+<script src="form.js"></script>
 </body>
 </html>

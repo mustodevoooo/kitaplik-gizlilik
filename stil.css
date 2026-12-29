@@ -175,3 +175,20 @@ footer a { color: var(--soluk); }
   .ustmenu { gap: 1rem; font-size: .9rem; padding: .8rem 1rem; }
   .ustmenu .anasayfa { display: none; }
 }
+
+/* Destek formu */
+.form label { display: block; margin: 1rem 0 .35rem; font-weight: 600; }
+.form input, .form select, .form textarea {
+  display: block; width: 100%; min-height: 44px; padding: .6rem .8rem;
+  font: inherit; color: var(--metin); background: var(--kart);
+  border: 1px solid var(--cizgi); border-radius: 10px;
+}
+.form textarea { resize: vertical; }
+.form button {
+  min-height: 44px; padding: 0 1.4rem; font: inherit; font-weight: 600; cursor: pointer;
+  color: var(--vurgu-yazi); background: var(--vurgu-zemin); border: 0; border-radius: 10px;
+}
+.form button:disabled { opacity: .6; cursor: default; }
+.form :focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+.form .kucuk { font-size: .9rem; color: var(--soluk); }
+.form .tuzak { position: absolute; left: -9999px; }
