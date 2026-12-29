@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kitaplık — Kullanım Koşulları</title>
 <meta name="description" content="Kitaplık uygulamasının kullanım koşulları: hesap, paylaşılan içerik, mesajlaşma ve sorumluluk.">
 <link rel="canonical" href="https://kitaplikapp.com/kosullar/">
@@ -16,7 +16,10 @@
 <meta property="og:url" content="https://kitaplikapp.com/kosullar/">
 <meta property="og:image" content="https://kitaplikapp.com/gorseller/logo.png">
 <meta property="og:locale" content="tr_TR">
-<link rel="stylesheet" href="../stil.css?v=664d04f7">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="preload" href="../yazi/Inter-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<script src="../site.js?v=3742284c"></script>
+<link rel="stylesheet" href="../stil.css?v=a32361c8">
 <style>
   .uyari {
     border: 1px solid var(--cizgi);
@@ -28,11 +31,11 @@
   .alt { margin-top: 40px; font-size: 0.95em; }
 </style>
 </head>
-<body>
+<body class="belgeli">
 
 <nav class="ustmenu">
   <a class="marka" href="../">
-    <img src="../gorseller/logo.png" alt="" width="26" height="26">
+    <img src="../gorseller/logo-192.png" alt="" width="26" height="26">
     Kitaplık
   </a>
   <a href="../" class="anasayfa">Ana sayfa</a>
@@ -41,7 +44,7 @@
   <a href="../destek/">Destek</a>
 </nav>
 
-<main>
+<main class="belge">
 <!-- GELISTIRICI NOTU (yayinda GORUNMEZ):
      Bu metin bir avukat tarafindan kontrol edilmedi. Ozellikle KVKK,
      tuketici haklari ve telif konularindaki ifadeler baglayici sonuc

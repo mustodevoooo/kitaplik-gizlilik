@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kitaplık — Okuma Günlüğü</title>
 <meta name="description" content="Okuduğun kitapları kaydet, inceleme ve alıntı paylaş, okuma hedefini takip et. iPhone için ücretsiz Türkçe okuma günlüğü.">
 <link rel="canonical" href="https://kitaplikapp.com/">
@@ -17,13 +17,18 @@
 <meta property="og:image" content="https://kitaplikapp.com/gorseller/logo.png">
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="stil.css?v=664d04f7">
+<!-- iPhone Safari: ustte uygulamayi acan kendi cubugu. -->
+<meta name="apple-itunes-app" content="app-id=6819248583">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="yazi/Inter-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<script src="site.js?v=3742284c"></script>
+<link rel="stylesheet" href="stil.css?v=a32361c8">
 </head>
-<body>
+<body class="ana">
 
 <nav class="ustmenu">
   <a class="marka" href="./">
-    <img src="gorseller/logo.png" alt="" width="26" height="26">
+    <img src="gorseller/logo-192.png" alt="" width="26" height="26">
     Kitaplık
   </a>
   <a href="./" class="anasayfa secili">Ana sayfa</a>
@@ -32,38 +37,47 @@
   <a href="destek/">Destek</a>
 </nav>
 
-<main>
+<main class="anasayfa">
 
 <section class="giris">
-  <img class="logo" src="gorseller/logo.png" alt="Kitaplık uygulama simgesi" width="84" height="84">
+  <img class="logo" src="gorseller/logo-192.png" alt="Kitaplık uygulama simgesi" width="84" height="84">
   <h1>Kitaplık</h1>
   <p class="slogan">
     Okuduklarını kaydet, ne düşündüğünü yaz, altını çizdiğin satırları
     sakla. Okuma geçmişin tek yerde dursun.
   </p>
-  <a class="indir" href="https://apps.apple.com/tr/app/id6819248583">App Store'da indir</a>
+  <div class="indirler">
+    <a class="indir" href="https://apps.apple.com/tr/app/id6819248583">App Store'da indir</a>
+    <!-- Play Store'a cikinca site.js icindeki PLAY_YAYINDA acilacak. -->
+    <span class="indir play">Google Play'de yakında</span>
+  </div>
   <span class="ucretsiz">iPhone için ücretsiz · Türkçe</span>
+  <p class="play-notu">Kitaplık şu an iPhone'da. Android sürümü hazırlanıyor.</p>
+  <div class="karekod">
+    <img src="gorseller/karekod.svg" alt="App Store karekodu" width="104" height="104">
+    <span>iPhone'unun kamerasıyla okut,<br>App Store sayfası açılsın.</span>
+  </div>
 </section>
 
 <div class="ekranlar">
   <figure>
-    <img src="gorseller/ekran-1-kesfet.jpg" alt="Keşfet ekranı" width="232" loading="lazy">
+    <img src="gorseller/ekran-1-kesfet.jpg" alt="Keşfet ekranı" width="232" height="504">
     <figcaption>Keşfet</figcaption>
   </figure>
   <figure>
-    <img src="gorseller/ekran-2-kitaplik.jpg" alt="Kitaplık ekranı" width="232" loading="lazy">
+    <img src="gorseller/ekran-2-kitaplik.jpg" alt="Kitaplık ekranı" width="232" height="504">
     <figcaption>Kitaplık</figcaption>
   </figure>
   <figure>
-    <img src="gorseller/ekran-3-yorumlar.jpg" alt="Yorumlar ekranı" width="232" loading="lazy">
+    <img src="gorseller/ekran-3-yorumlar.jpg" alt="Yorumlar ekranı" width="232" height="504">
     <figcaption>Yorumlar</figcaption>
   </figure>
   <figure>
-    <img src="gorseller/ekran-4-mesajlar.jpg" alt="Mesajlar ekranı" width="232" loading="lazy">
+    <img src="gorseller/ekran-4-mesajlar.jpg" alt="Mesajlar ekranı" width="232" height="504">
     <figcaption>Mesajlar</figcaption>
   </figure>
   <figure>
-    <img src="gorseller/ekran-5-profil.jpg" alt="Profil ekranı" width="232" loading="lazy">
+    <img src="gorseller/ekran-5-profil.jpg" alt="Profil ekranı" width="232" height="504">
     <figcaption>Profil</figcaption>
   </figure>
 </div>
@@ -103,6 +117,8 @@
   </li>
 </ul>
 
+<div class="bilgiler">
+<section>
 <h2>Türkçe katalog</h2>
 <p>
   Kitaplar Türkçe baskılarıyla aranıyor: yayınevi, baskı yılı ve sayfa
@@ -110,6 +126,8 @@
   bildirebilir, elindeki baskıyı kendin ekleyebilirsin.
 </p>
 
+</section>
+<section>
 <h2>Gizliliğin</h2>
 <p>
   Kitaplık reklam göstermiyor ve verilerini reklam amacıyla kimseyle
@@ -121,12 +139,16 @@
   <a href="kosullar/">Kullanım Koşulları</a>
 </p>
 
+</section>
+<section>
 <h2>Yardım</h2>
 <p>
   Bir sorun mu çıktı, bir önerin mi var?
   <a href="destek/">Destek sayfasına</a> göz at ya da doğrudan yaz:
   <a href="mailto:info@kitaplikapp.com">info@kitaplikapp.com</a>
 </p>
+</section>
+</div>
 
 <footer>
   <p>

@@ -15,6 +15,8 @@
 }
 
 :root {
+  color-scheme: light dark;
+  --kenar: 1.25rem;
   --zemin: #faf8f6;
   --kart: #f2ede8;
   --metin: #1a1613;
@@ -42,6 +44,10 @@
 
 * { box-sizing: border-box; }
 
+/* iPhone yan cevrilince Safari yaziyi kendiliginden buyutmesin. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+a, button { -webkit-tap-highlight-color: transparent; }
+
 body {
   margin: 0;
   background: var(--zemin);
@@ -51,7 +57,11 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+/* Centikli iPhone'da yan ve alt pay cihazdan geliyor (viewport-fit=cover). */
+main {
+  max-width: 46rem; margin: 0 auto;
+  padding: 2.5rem max(var(--kenar), env(safe-area-inset-right)) calc(5rem + env(safe-area-inset-bottom)) max(var(--kenar), env(safe-area-inset-left));
+}
 
 /* Başlık gövdeyle aynı yazıda; puntoyla değil ağırlıkla ayrılıyor. */
 h1, h2, h3, strong, b { font-weight: 600; }
@@ -63,6 +73,7 @@ h2 {
   padding-top: 1.6rem; border-top: 1px solid var(--cizgi);
 }
 h2:first-of-type { border-top: 0; padding-top: 0; }
+.bilgiler h2 { border-top: 1px solid var(--cizgi); padding-top: 1.6rem; }
 
 h3 { font-size: 1rem; margin: 1.7rem 0 .4rem; }
 
@@ -81,7 +92,7 @@ li { margin: .35rem 0; }
 .not strong { color: var(--metin); }
 
 a { color: var(--vurgu); text-underline-offset: 3px; }
-a:hover { opacity: .8; }
+@media (hover: hover) { a:hover { opacity: .8; } }
 
 table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; line-height: 1.45; }
 th, td { text-align: left; padding: .65rem .8rem .65rem 0; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
@@ -92,7 +103,7 @@ td:first-child { width: 34%; }
 
 .ustmenu {
   border-bottom: 1px solid var(--cizgi);
-  padding: .85rem 1.25rem;
+  padding: .3rem max(var(--kenar), env(safe-area-inset-right)) .3rem max(var(--kenar), env(safe-area-inset-left));
   display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap;
   max-width: 46rem; margin: 0 auto;
   font-size: .93rem;
@@ -103,6 +114,8 @@ td:first-child { width: 34%; }
   font-size: 1.05rem; font-weight: 600;
 }
 .ustmenu .marka img { width: 26px; height: 26px; border-radius: 6px; display: block; }
+/* Parmakla rahat basilsin: en az 44 piksel. */
+.ustmenu a { min-height: 44px; display: flex; align-items: center; }
 .ustmenu a:not(.marka) { color: var(--soluk); text-decoration: none; }
 .ustmenu a:not(.marka):hover { color: var(--metin); }
 .ustmenu a.secili { color: var(--metin); font-weight: 600; }
@@ -126,14 +139,30 @@ footer a { color: var(--soluk); }
   margin: 0 auto 2rem; max-width: 30rem;
 }
 
+.indirler { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; }
 .indir {
-  display: inline-block;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 50px;
   background: var(--vurgu-zemin); color: var(--vurgu-yazi);
   text-decoration: none; font-weight: 600; font-size: 1.02rem;
-  padding: .8rem 1.8rem; border-radius: 12px;
+  padding: .6rem 1.8rem; border-radius: 12px;
   box-shadow: var(--golge);
 }
-.indir:hover { opacity: .88; }
+@media (hover: hover) { a.indir:hover { opacity: .88; } }
+a.indir:active { opacity: .7; }
+/* Henuz acilmamis magaza: dugme gibi durur ama basilmaz. */
+span.indir {
+  background: none; color: var(--soluk); box-shadow: none;
+  border: 1px solid var(--cizgi);
+}
+
+/* Android'de Google Play one gecer; App Store dugmesi ikinci plana. */
+[data-cihaz="android"] .indir.play { order: -1; }
+.play-notu { display: none; margin: 1rem auto 0; max-width: 26rem; color: var(--soluk); font-size: .95rem; }
+[data-cihaz="android"] .play-notu { display: block; }
+[data-cihaz="android"] .ucretsiz { display: none; }
+
+/* Bilgisayardan gelen, uygulamayi telefonuyla acsin. */
+.karekod { display: none; }
 .ucretsiz { display: block; margin-top: .9rem; color: var(--soluk); font-size: .88rem; }
 
 /* Ekran görüntüleri: yatay kaydırılan şerit. */
@@ -145,7 +174,7 @@ footer a { color: var(--soluk); }
 }
 .ekranlar figure { margin: 0; flex: 0 0 auto; scroll-snap-align: center; }
 .ekranlar img {
-  width: 232px; border-radius: 14px;
+  width: 232px; height: auto; border-radius: 14px;
   border: 1px solid var(--cizgi); box-shadow: var(--golge);
   display: block;
 }
@@ -180,9 +209,74 @@ footer a { color: var(--soluk); }
 
   /* Menü dar ekranda ikinci satıra taşıyordu. Daraltılıyor ve
      "Ana sayfa" gizleniyor: soldaki marka zaten oraya götürüyor. */
-  .ustmenu { gap: 1rem; font-size: .9rem; padding: .8rem 1rem; }
-  .ustmenu .anasayfa { display: none; }
+  .ustmenu { gap: 1rem; font-size: .9rem; --kenar: 1rem; }
+  .ustmenu a.anasayfa { display: none; }
+
+  .indirler { flex-direction: column; }
+
+  /* Ekran goruntuleri kenardan kenara kayiyor. */
+  .ekranlar {
+    margin: 0 calc(-1 * var(--kenar)); padding-inline: var(--kenar);
+    scroll-padding-inline: var(--kenar); scrollbar-width: none;
+  }
+  .ekranlar::-webkit-scrollbar { display: none; }
 }
+
+/* iPhone SE gibi en dar ekranlar: menu tek satirda kalsin. */
+@media (max-width: 22rem) {
+  .ustmenu { gap: .7rem; font-size: .84rem; }
+  .ustmenu .marka { font-size: .95rem; gap: .4rem; }
+}
+
+/* Dokunmatik: alt baglantilar arasinda parmak payi. */
+@media (pointer: coarse) {
+  footer a { display: inline-block; padding: .55rem 0; }
+}
+
+/* ---- Bilgisayar ---- */
+
+.icindekiler { display: none; }
+
+@media (min-width: 64rem) {
+  .ana .ustmenu, main.anasayfa { max-width: 74rem; }
+  .giris { padding-top: 3.5rem; }
+  .giris h1 { font-size: 3rem; }
+  .giris .slogan { font-size: 1.3rem; max-width: 36rem; }
+
+  /* Bes ekran yan yana sigiyor; kaydirmaya gerek yok. */
+  .ekranlar { overflow: visible; gap: 1.25rem; padding: 2rem 0 0; }
+  .ekranlar figure { flex: 1 1 0; }
+  .ekranlar img { width: 100%; }
+  .kaydir-ipucu { display: none; }
+  .ozellikler { grid-template-columns: repeat(3, 1fr); }
+  .bilgiler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-top: 2.8rem; border-top: 1px solid var(--cizgi); }
+  .bilgiler h2 { margin-top: 0; border-top: 0; }
+
+  /* Uzun metinlerde solda sabit icindekiler. */
+  .belgeli .ustmenu { max-width: 64rem; }
+  .belgeli { --yan: calc((100vw - 64rem) / 2); }
+  .belgeli main.belge { margin-left: calc(max(0px, var(--yan)) + 17rem); margin-right: auto; }
+  .belgeli .icindekiler {
+    display: flex; flex-direction: column; gap: .1rem;
+    position: sticky; top: 2.5rem; float: left;
+    width: 15rem; max-height: calc(100vh - 5rem); overflow-y: auto;
+    margin: 2.5rem 0 0 calc(max(0px, var(--yan)) + 1.25rem);
+    font-size: .9rem;
+  }
+  .icindekiler a { color: var(--soluk); text-decoration: none; padding: .35rem 0; line-height: 1.35; }
+  .icindekiler a:hover { color: var(--metin); opacity: 1; }
+}
+
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+  .karekod {
+    display: inline-flex; align-items: center; gap: 1rem; text-align: left;
+    margin-top: 1.8rem; color: var(--soluk); font-size: .93rem; line-height: 1.45;
+  }
+  .karekod img { width: 104px; height: 104px; border-radius: 10px; }
+}
+
+h2 { scroll-margin-top: 1rem; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 /* Destek formu */
 .form label { display: block; margin: 1rem 0 .35rem; font-weight: 600; }

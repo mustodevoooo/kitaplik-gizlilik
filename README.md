@@ -14,6 +14,14 @@ barındırılıyor, ücretsiz.
 
 Ortak stil `stil.css` dosyasında; dört sayfa da onu kullanıyor.
 
+`site.js` sayfayı cihaza göre uyarlıyor (iPhone, Android, bilgisayar).
+**Uygulama Play Store'a çıkınca** bu dosyadaki `PLAY_YAYINDA` değerini
+`true` yapın: "Google Play'de yakında" yazısı çalışan düğmeye döner.
+
+`stil.css` veya `site.js` değişince sayfalardaki `?v=` değeri dosyanın
+sha256 özetinin ilk 8 hanesiyle yenilenmeli; yoksa tarayıcı eskisini
+kullanıyor.
+
 ## Yollar GÖRELİ olmalı
 
 Bağlantılar `/gizlilik/` değil `../gizlilik/` biçiminde yazıldı. Sebep:
