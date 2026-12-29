@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kitaplık — Okuma Günlüğü</title>
-<meta name="description" content="Okuduğun kitapları kaydet, inceleme ve alıntı paylaş, okuma hedefini takip et. iPhone için ücretsiz Türkçe okuma günlüğü.">
+<title>Kitaplık: Okuma Günlüğü ve Kitap Takip Uygulaması</title>
+<meta name="description" content="Okuduğun kitapları raflara ayır, alıntı ve inceleme kaydet, yıllık okuma hedefini takip et. Kitaplık, iPhone için ücretsiz ve reklamsız Türkçe kitap takip uygulaması.">
 <link rel="canonical" href="https://kitaplikapp.com/">
 <link rel="icon" href="gorseller/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="gorseller/apple-touch-icon.png">
 <meta name="theme-color" content="#faf8f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141211" media="(prefers-color-scheme: dark)">
-<meta property="og:title" content="Kitaplık — Okuma Günlüğü">
+<meta property="og:title" content="Kitaplık: Okuma Günlüğü ve Kitap Takip Uygulaması">
 <meta property="og:description" content="Okuduğun kitapları kaydet, inceleme ve alıntı paylaş, okuma hedefini takip et.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Kitaplık">
 <meta property="og:url" content="https://kitaplikapp.com/">
 <meta property="og:image" content="https://kitaplikapp.com/gorseller/logo.png">
 <meta property="og:locale" content="tr_TR">
@@ -22,7 +23,48 @@
 <link rel="manifest" href="site.webmanifest">
 <link rel="preload" href="yazi/Inter-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <script src="site.js?v=3742284c"></script>
-<link rel="stylesheet" href="stil.css?v=a32361c8">
+<link rel="stylesheet" href="stil.css?v=335a2832">
+<!-- Google'a sitenin adini ve uygulamayi tanitiyor. Puan BILEREK yok:
+     sayfada gorunmeyen puan yazmak kurallara aykiri. -->
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://kitaplikapp.com/#site",
+   "name": "Kitaplık",
+   "alternateName": [
+    "Kitaplık: Okuma Günlüğü",
+    "kitaplikapp.com"
+   ],
+   "url": "https://kitaplikapp.com/",
+   "inLanguage": "tr"
+  },
+  {
+   "@type": "MobileApplication",
+   "name": "Kitaplık: Okuma Günlüğü",
+   "url": "https://kitaplikapp.com/",
+   "description": "Okuduğun kitapları raflara ayır, alıntı ve inceleme kaydet, yıllık okuma hedefini takip et. Kitaplık, iPhone için ücretsiz ve reklamsız Türkçe kitap takip uygulaması.",
+   "operatingSystem": "iOS",
+   "applicationCategory": "BookApplication",
+   "inLanguage": "tr",
+   "image": "https://kitaplikapp.com/gorseller/logo.png",
+   "installUrl": "https://apps.apple.com/tr/app/id6819248583",
+   "sameAs": "https://apps.apple.com/tr/app/id6819248583",
+   "screenshot": [
+    "https://kitaplikapp.com/gorseller/ekran-1-kesfet.jpg",
+    "https://kitaplikapp.com/gorseller/ekran-2-kitaplik.jpg"
+   ],
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "TRY"
+   }
+  }
+ ]
+}
+</script>
 </head>
 <body class="ana">
 
@@ -41,7 +83,7 @@
 
 <section class="giris">
   <img class="logo" src="gorseller/logo-192.png" alt="Kitaplık uygulama simgesi" width="84" height="84">
-  <h1>Kitaplık</h1>
+  <h1>Kitaplık <span>Okuma günlüğü ve kitap takip uygulaması</span></h1>
   <p class="slogan">
     Okuduklarını kaydet, ne düşündüğünü yaz, altını çizdiğin satırları
     sakla. Okuma geçmişin tek yerde dursun.

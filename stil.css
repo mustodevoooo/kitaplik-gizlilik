@@ -134,6 +134,8 @@ footer a { color: var(--soluk); }
   box-shadow: var(--golge); margin-bottom: 1.4rem;
 }
 .giris h1 { font-size: 2.2rem; margin-bottom: .5rem; }
+/* Uygulamanin ne oldugu basligin icinde: hem okuyana hem Google'a. */
+.giris h1 span { display: block; margin-top: .5rem; font-size: 1.15rem; line-height: 1.4; }
 .giris .slogan {
   font-size: 1.2rem; color: var(--soluk); line-height: 1.5;
   margin: 0 auto 2rem; max-width: 30rem;
