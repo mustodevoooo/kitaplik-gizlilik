@@ -387,8 +387,17 @@ async function asistanlar() {
   const uygulaD = dugme('Seçilenleri uygula', () => kararVer(secilenler(), 'uygula'), 'bp');
   const cubuk_ = h('div', { class: 'toplu' }, h('label', { class: 'sec' }, hepsi, 'Hepsini seç'), h('div', { class: 'dugmeler' }, uygulaD, dugme('Seçilenleri reddet', () => { const l = secilenler(); sor('Reddedilsin mi?', p(`${l.length} öneri reddedilecek ve bir daha sorulmayacak.`), 'Reddet', () => kararVer(l, 'reddet'), 'bd'); })));
   const baglanti = (u) => /^https:\/\//.test(u || '') && h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, 'Kaynağı aç');
+  // Onerinin kendi gorseli yoksa kitabin SU ANKI kapagi: hangi kitap oldugu
+  // ISBN'den anlasilmiyor. Altinda yaziyor ki onerilen kapak sanilmasin.
+  const suanki = (x) => { if (x.kapak === undefined) return null; const yok = () => h('div', { class: 'simdiki' }, h('div', { class: 'bosk' }), 'Kapağı yok');
+    if (!/^https:\/\//.test(x.kapak || '')) return yok(); const k = h('div', { class: 'simdiki' }, h('img', { src: x.kapak, alt: x.hedef_ad + ', şu anki kapak', loading: 'lazy', onerror: () => k.replaceWith(yok()) }), 'Şu anki kapak'); return k; };
+  const kapakEkle = async (l) => { const k = l.filter((x) => ['kunye', 'bilgi', 'guncel'].includes(x.asistan) && !x.yeni.cover_url); if (!k.length) return l;
+    const { data, error } = await db.from('books').select('id, cover_url').in('id', [...new Set(k.map((x) => x.hedef))]);
+    // Kapaksiz da karar verilebiliyor; liste bu yuzden dusmesin.
+    if (error) { console.warn('Kapaklar okunamadı', error); return l; }
+    const m = new Map(data.map((b) => [b.id, b.cover_url])); for (const x of k) if (m.has(x.hedef)) x.kapak = m.get(x.hedef); return l; };
   const icerik = (x) => { const y = x.yeni, g = y.cover_url || y.image_url, m = y.description || y.biography;
-    return h('div', { class: 'yan' }, /^https:\/\//.test(g || '') && h('img', { src: g, alt: y.cover_url ? 'Kapak' : 'Fotoğraf', loading: 'lazy' }), h('div', {}, h('b', {}, x.hedef_ad), h('div', { class: 'soluk' }, [ASISTAN[x.asistan]?.[0], x.kaynak, once(x.created_at)].filter(Boolean).join(' · ')), x.neden && h('div', {}, x.neden),
+    return h('div', { class: 'yan' }, /^https:\/\//.test(g || '') ? h('img', { src: g, alt: y.cover_url ? 'Kapak' : 'Fotoğraf', loading: 'lazy' }) : suanki(x), h('div', {}, h('b', {}, x.hedef_ad), h('div', { class: 'soluk' }, [ASISTAN[x.asistan]?.[0], x.kaynak, once(x.created_at)].filter(Boolean).join(' · ')), x.neden && h('div', {}, x.neden),
       y.yazarlar && h('div', { class: 'soluk' }, [y.yazarlar.join(', '), y.yayinevi, y.published_year, y.page_count && y.page_count + ' sayfa'].filter(Boolean).join(' · ')), !y.yazarlar && (y.page_count || y.published_year) && h('div', { class: 'soluk' }, [y.page_count && y.page_count + ' sayfa', y.published_year].filter(Boolean).join(' · ')),
       y.isbn13 && h('div', { class: 'kalin' }, 'ISBN ' + y.isbn13), (y.isbn_13 || (y.yayinevi && !y.yazarlar)) && h('div', { class: 'kalin' }, [y.isbn_13 && 'ISBN ' + y.isbn_13, y.yayinevi && y.yayinevi + (y.yeni_yayinevi ? ' (yeni)' : '')].filter(Boolean).join(' · ')),
       m && h('div', { class: 'soluk' }, m.length > 220 ? m.slice(0, 220) + '…' : m), baglanti(y.source_url || y.image_source_url))); };
@@ -400,7 +409,7 @@ async function asistanlar() {
   const yapilan = (x) => h('div', { class: 'ayar' }, icerik(x), h('div', { class: 'dugmeler' }, x.yeni.eklendi !== false && dugme('Geri al', () => sor('Geri alınsın mı?', [p([h('b', {}, x.hedef_ad), ': ', Object.keys(x.yeni).map((k) => ALAN_ADI[k]).filter(Boolean).join(', ')]), p('Asistan bu kayda bir daha dokunmaz.', 'soluk')], 'Geri al', async () => { await cagir('panel_asistan_karar', { p_id: x.id, p_karar: 'geri_al' }); await yenile(); bildir('Geri alındı.'); }, 'bd'))));
   // Uzun listeler 30'ar geliyor.
   const parcali = async (durum, satir, bosMetin) => { const yer = h('div', {}), daha = h('div', { class: 'bosluk' }); let n = 0;
-    const getir = (atla) => cagir('panel_asistan_isleri', { p_durum: durum, p_ad: null, p_atla: atla });
+    const getir = async (atla) => kapakEkle(await cagir('panel_asistan_isleri', { p_durum: durum, p_ad: null, p_atla: atla }));
     const koyL = (l) => { n += l.length; yer.append(...l.map(satir)); if (!yer.children.length) yer.append(bos(bosMetin)); daha.replaceChildren(...(l.length === 30 ? [dugme('Daha fazla', yukle)] : [])); };
     const yukle = async () => { koyL(await getir(n)); say(); };
     koyL(await getir(0));

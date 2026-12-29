@@ -65,6 +65,7 @@ dl.d>div{justify-content:flex-start;border-bottom:0;border-top:1px solid var(--c
 .secimli{display:flex;gap:4px;align-items:flex-start}.secimli>:last-child{min-width:0}
 .telefon{padding:28px 16px;border-radius:20px;background:#1f4d3a}.telefon>div{padding:14px 16px;border-radius:18px;background:#f7f6f4;overflow-wrap:anywhere}
 .yan{display:flex;gap:16px;align-items:flex-start}.yan img{width:64px;border-radius:6px;background:var(--z)}
+.simdiki{flex:none;width:64px;font-size:12px;line-height:1.25;color:var(--s)}.simdiki img,.simdiki .bosk{display:block;width:64px;height:96px;object-fit:cover;margin-bottom:4px}
 .bosluk{margin-top:30px}.alt{margin-bottom:22px}
 dialog{width:min(520px,calc(100vw - 32px));max-height:88vh;overflow:auto;padding:26px;border:0;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25)}dialog::backdrop{background:rgba(10,10,11,.45)}
 .giris{max-width:380px;margin:12vh auto;padding:0 20px}.giris h1{font-family:var(--serif);margin-bottom:6px}.giris img.kare{display:block;width:200px;height:200px;margin:12px 0;background:#fff}
