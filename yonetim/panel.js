@@ -8,8 +8,14 @@
 const URL_ = 'https://pwqyrqwwanlkzgavxoyi.supabase.co';
 const ANAHTAR = 'sb_publishable_sKx03JUuibxckBTPvc2eJg_cZrpMz3f'; // gizli degil, uygulamada da var
 const BOSTA_DK = 30;
-// Oturum sekmeyle birlikte kapaniyor (localStorage degil).
-const db = supabase.createClient(URL_, ANAHTAR, { auth: { storage: sessionStorage, storageKey: 'kitaplik-yonetim', detectSessionInUrl: false } });
+// Oturum sekmeyle birlikte kapaniyor (sessionStorage). Giriste "Bu cihazda
+// oturumum acik kalsin" isaretlenirse o cihazda localStorage'da duruyor:
+// sekme kapansa da kalir, bosta suresi islemez, sifre ve kod sorulmaz.
+const OTURUM = 'kitaplik-yonetim', ACIK = OTURUM + '-acik';
+const acikKalsin = () => localStorage.getItem(ACIK) === '1';
+const yer_ = () => acikKalsin() ? localStorage : sessionStorage;
+const depo = { getItem: (k) => yer_().getItem(k), setItem: (k, v) => yer_().setItem(k, v), removeItem: (k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); } };
+const db = supabase.createClient(URL_, ANAHTAR, { auth: { storage: depo, storageKey: OTURUM, detectSessionInUrl: false } });
 const kok = document.getElementById('kok');
 
 function h(ad, o, ...cocuk) {
@@ -72,13 +78,14 @@ async function adlaGir(ad, sifre) {
   const { error: oe } = await db.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token }); if (oe) throw oe;
 }
 function girisEkrani(mesaj) {
-  const e = gir({ autocomplete: 'username', autocapitalize: 'none', spellcheck: false, required: true }), s = gir({ type: 'password', autocomplete: 'current-password', required: true });
+  const e = gir({ autocomplete: 'username', autocapitalize: 'none', spellcheck: false, required: true }), s = gir({ type: 'password', autocomplete: 'current-password', required: true }), kal = h('input', { type: 'checkbox' });
   kapi(form('Giriş yap', async () => { const ad = e.value.trim(), sifre = s.value; s.value = '';
+    depo.removeItem(OTURUM); if (kal.checked) localStorage.setItem(ACIK, '1'); else localStorage.removeItem(ACIK);
     // "@ad" kullanici adi, "ad@site" e-posta.
     if (ad.indexOf('@') > 0) { const { error } = await db.auth.signInWithPassword({ email: ad, password: sifre });
       if (error) throw new Error(/Invalid login/i.test(error.message) ? 'E-posta ya da şifre hatalı.' : error.message);
     } else await adlaGir(ad.replace(/^@/, ''), sifre);
-    await basla(); }, alan('Kullanıcı adı ya da e-posta', e), alan('Şifre', s)));
+    await basla(); }, alan('Kullanıcı adı ya da e-posta', e), alan('Şifre', s), h('label', { class: 'sec' }, kal, 'Bu cihazda oturumum açık kalsın'), p('Yalnızca kendi telefonunda ya da bilgisayarında işaretle.', 'soluk alt')));
   if (mesaj) bildir(mesaj);
 }
 const kodAlani = () => gir({ inputMode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9]{6}', maxLength: 6, required: true });
@@ -96,9 +103,14 @@ async function kurulum(eski) {
     form('Kurulumu bitir', () => dogrula(data.id, k), alan('Uygulamada görünen kod', k)));
 }
 let kimlik = null, sayac = 0;
-async function cikis(mesaj) { clearTimeout(sayac); await db.auth.signOut({ scope: 'local' }); kimlik = null; document.querySelectorAll('dialog').forEach((d) => d.close()); girisEkrani(typeof mesaj === 'string' ? mesaj : ''); }
+async function cikis(mesaj) { clearTimeout(sayac); kimlik = null;
+  // Baglanti yokken signOut oturumu silmeyebiliyor; cihazda iz kalmasin.
+  try { await db.auth.signOut({ scope: 'local' }); } finally { depo.removeItem(OTURUM); localStorage.removeItem(ACIK); }
+  document.querySelectorAll('dialog').forEach((d) => d.close()); girisEkrani(typeof mesaj === 'string' ? mesaj : ''); }
 async function basla() {
-  const { data: { session } } = await db.auth.getSession(); if (!session) return girisEkrani();
+  const { data: { session }, error: oe } = await db.auth.getSession();
+  if (!session && oe?.name === 'AuthRetryableFetchError') throw oe; // baglanti yok, oturum duruyor
+  if (!session) return girisEkrani();
   const { data: yonetici, error } = await db.rpc('is_admin', { u: session.user.id }); if (error) throw error;
   if (!yonetici) return cikis('Bu hesap yönetici değil.');
   const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -109,7 +121,9 @@ async function basla() {
   }
   kimlik = session.user; kabuk(); bostaKur();
 }
-function bostaKur() { clearTimeout(sayac); if (kimlik) sayac = setTimeout(() => cikis(BOSTA_DK + ' dakika işlem yapılmadığı için çıkış yapıldı.'), BOSTA_DK * 60000); }
+function bostaKur() { clearTimeout(sayac); if (kimlik && !acikKalsin()) sayac = setTimeout(() => { if (!acikKalsin()) cikis(BOSTA_DK + ' dakika işlem yapılmadığı için çıkış yapıldı.'); }, BOSTA_DK * 60000); }
+// Baska sekmede cikis yapildi ya da oturum baska cihazdan kapatildi.
+db.auth.onAuthStateChange((olay) => { if (olay !== 'SIGNED_OUT' || !kimlik) return; clearTimeout(sayac); kimlik = null; localStorage.removeItem(ACIK); document.querySelectorAll('dialog').forEach((d) => d.close()); girisEkrani('Oturum kapandı, yeniden giriş yap.'); });
 for (const o of ['click', 'keydown']) document.addEventListener(o, bostaKur, { passive: true });
 
 // ------------------------------------------------------------------ kabuk
@@ -535,8 +549,12 @@ async function gecmis() {
   const yukle = async () => { const l = await cagir('panel_gecmis', { p_atla: n }); n += l.length; govde_.append(...l.map((x) => h('tr', {}, h('td', {}, saatli(x.created_at)), h('td', {}, x.yapan || 'Silinmiş hesap'), h('td', {}, ISLEM[x.islem] || x.islem, x.hedef_ad && h('div', { class: 'soluk' }, x.hedef_ad), x.yeni?.neden && h('div', { class: 'soluk' }, 'Neden: ' + x.yeni.neden))))); daha.replaceChildren(...(l.length === 50 ? [dugme('Daha eski', yukle)] : [])); };
   const [, s] = await Promise.all([yukle(), cagir('panel_sistem')]);
   return [h('h2', {}, 'Son işlemler'), h('div', { class: 'kutu' }, h('table', {}, h('thead', {}, h('tr', {}, ['Zaman', 'Kim', 'Ne yaptı'].map((x) => h('th', { scope: 'col' }, x)))), govde_)), daha, h('h2', { class: 'bosluk' }, 'Yöneticiler'),
-    h('div', { class: 'kutu' }, h('table', {}, h('thead', {}, h('tr', {}, ['Kişi', 'Eklendi', 'İki adımlı doğrulama'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, s.yoneticiler.map((y) => h('tr', {}, h('td', {}, `${y.ad} (@${y.kullanici})`), h('td', {}, gun(y.eklendi)), h('td', { class: y.iki_adim ? 'yesil' : 'sari' }, y.iki_adim ? 'Kurulu' : 'Kurulmamış')))))), p('Yönetici ekleme ve çıkarma bilerek yalnızca Supabase’den yapılıyor. Böylece panel ele geçirilse bile yeni yönetici açılamaz.', 'soluk bosluk')];
+    h('div', { class: 'kutu' }, h('table', {}, h('thead', {}, h('tr', {}, ['Kişi', 'Eklendi', 'İki adımlı doğrulama'].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', {}, s.yoneticiler.map((y) => h('tr', {}, h('td', {}, `${y.ad} (@${y.kullanici})`), h('td', {}, gun(y.eklendi)), h('td', { class: y.iki_adim ? 'yesil' : 'sari' }, y.iki_adim ? 'Kurulu' : 'Kurulmamış')))))), p('Yönetici ekleme ve çıkarma bilerek yalnızca Supabase’den yapılıyor. Böylece panel ele geçirilse bile yeni yönetici açılamaz.', 'soluk bosluk'),
+    h('h2', { class: 'bosluk' }, 'Açık oturumlar'), p('Telefonun ya da bilgisayarın kaybolursa buradan diğer cihazlardaki oturumlarını kapat.', 'soluk'),
+    dugme('Diğer cihazlardan çıkış yap', () => sor('Diğer cihazlardan çıkış yap', p('Bu cihaz dışındaki bütün oturumların kapanır, Kitaplık uygulamasından da çıkış yapılır. Diğer cihazların bağlantısı en geç bir saat içinde kesilir.'), 'Çıkış yap', async () => { const { error } = await db.auth.signOut({ scope: 'others' }); if (error) throw error; bildir('Diğer cihazlardaki oturumların kapatıldı.'); }))];
 }
 
-basla().catch((x) => { girisEkrani(); bildir(x, true); });
+// Acik kalan oturumda baglanti hatasi sifre sordurmasin. Sayfa yenileniyor:
+// kutuphane basarisiz yenilemeden sonra bir sure yeniden denemiyor.
+basla().catch((x) => { if (acikKalsin() && localStorage.getItem(OTURUM)) kapi(dugme('Yeniden dene', () => location.reload(), 'bp')); else girisEkrani(); bildir(x, true); });
 })();
