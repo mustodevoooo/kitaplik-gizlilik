@@ -11,6 +11,11 @@
   const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   document.documentElement.dataset.cihaz = /Android/.test(ua) ? 'android' : apple ? 'apple' : 'bilgisayar';
 
+  // Yuklenmeyen kapak kaldiriliyor; altindaki kitap adi gorunuyor.
+  document.addEventListener('error', (o) => {
+    if (o.target.matches?.('.kapak img')) o.target.remove();
+  }, true);
+
   document.addEventListener('DOMContentLoaded', () => {
     if (PLAY_YAYINDA) {
       for (const s of document.querySelectorAll('.play')) {
@@ -21,6 +26,26 @@
         s.replaceWith(a);
       }
       for (const p of document.querySelectorAll('.play-notu')) p.remove();
+    }
+
+    // Kitaplar sayfasindaki arama: Turkce harf ve bosluk fark etmiyor.
+    const ara = document.getElementById('kitap-ara');
+    if (ara) {
+      const sade = (s) => s.toLowerCase().replace(/ı/g, 'i').normalize('NFD').replace(/[^a-z0-9]/g, '');
+      const bolumler = [...document.querySelectorAll('.harfler')].map((b) => [b, [...b.querySelectorAll('li')].map((l) => [l, sade(l.textContent)])]);
+      const suz = () => {
+        const a = sade(ara.value); let n = 0;
+        for (const [b, l] of bolumler) {
+          let var_ = 0;
+          for (const [x, m] of l) { x.hidden = !m.includes(a); if (!x.hidden) var_++; }
+          b.hidden = !var_; n += var_;
+        }
+        document.querySelector('.harf-gecis').hidden = !!a;
+        document.getElementById('kitap-yok').hidden = n > 0;
+      };
+      ara.hidden = false;
+      ara.addEventListener('input', suz);
+      suz();
     }
 
     // Uzun sayfalarda (gizlilik, kosullar, destek) genis ekranda yan icindekiler.

@@ -213,6 +213,8 @@ span.indir {
      "Ana sayfa" gizleniyor: soldaki marka zaten oraya götürüyor. */
   .ustmenu { gap: 1rem; font-size: .9rem; --kenar: 1rem; }
   .ustmenu a.anasayfa { display: none; }
+  /* Dort baglanti sigmiyor; Koşullar sayfa altinda duruyor. */
+  .ustmenu a[href$="kosullar/"] { display: none; }
 
   .indirler { flex-direction: column; }
 
@@ -296,3 +298,63 @@ h2 { scroll-margin-top: 1rem; }
 .form :focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
 .form .kucuk { font-size: .9rem; color: var(--soluk); }
 .form .tuzak { position: absolute; left: -9999px; }
+
+/* ---- Kitap sayfalari (kitap_uygulama/tools/kitap_sayfalari.py) ---- */
+
+.kapak {
+  position: relative; display: block; flex: none; aspect-ratio: 2 / 3; overflow: hidden;
+  background: var(--kart); border: 1px solid var(--cizgi); border-radius: 8px;
+}
+.kapak img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Kapak yoksa ya da yuklenmezse kitabin adi gorunuyor. */
+.kapak .harf {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: .6rem; text-align: center; font-size: .85rem; font-weight: 600; line-height: 1.3; color: var(--soluk);
+}
+.kitap { display: flex; gap: 1.8rem; align-items: flex-start; }
+.kitap > .kapak { width: 190px; box-shadow: var(--golge); }
+.kitap > div { flex: 1; min-width: 0; }
+.kitap .tarih { font-size: 1.05rem; margin-bottom: .8rem; }
+.kitap table { margin: 0; }
+.kitap th { width: 8rem; }
+.cagri { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; justify-content: space-between; margin: 2rem 0; }
+.cagri > div:first-child { flex: 1 1 15rem; }
+.cagri .indir { min-height: 44px; padding: .4rem 1.1rem; font-size: .93rem; }
+.kaydir { overflow-x: auto; }
+.kaydir td:first-child { width: auto; min-width: 9rem; }
+.kaynak { color: var(--soluk); font-size: .85rem; }
+.kaynak a { color: inherit; }
+.kitaplar { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 1.4rem 1rem; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+.kitaplar li { margin: 0; }
+.kitaplar a { color: inherit; text-decoration: none; display: block; }
+.kitaplar strong { display: block; margin-top: .5rem; font-size: .93rem; line-height: 1.35; }
+.kitaplar strong + span { color: var(--soluk); font-size: .87rem; }
+@media (max-width: 30rem) {
+  .kitap { gap: 1.1rem; }
+  .kitap > .kapak { width: 118px; }
+  .kitap th { width: 5.6rem; }
+  .kitap table { font-size: .9rem; }
+  .kitaplar { grid-template-columns: repeat(2, 1fr); }
+  /* ISBN dar ekranda da tam gorunsun. */
+  .kaydir table { font-size: .8rem; }
+  .kaydir th, .kaydir td { padding-right: .5rem; }
+  .kaydir td:first-child { min-width: 0; }
+  .cagri .indirler { width: 100%; }
+}
+
+/* Butun kitaplar listesi */
+#kitap-ara {
+  width: 100%; min-height: 46px; margin: 1rem 0 .4rem; padding: .5rem .9rem; font: inherit;
+  color: var(--metin); background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px;
+}
+#kitap-ara[hidden] { display: none; }
+.harf-gecis { display: flex; flex-wrap: wrap; margin: .6rem 0 0 -.4rem; }
+.harf-gecis a { min-width: 36px; min-height: 40px; display: flex; align-items: center; justify-content: center; color: var(--soluk); text-decoration: none; font-weight: 600; }
+.harf-gecis a:hover { color: var(--metin); }
+.harfler { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
+.harfler ul { list-style: none; padding: 0; margin: 0; }
+.harfler li { margin: 0; padding: .55rem 0; border-bottom: 1px solid var(--cizgi); }
+.harfler a { color: var(--metin); text-decoration: none; font-weight: 600; }
+.harfler a:hover { text-decoration: underline; }
+.harfler span { color: var(--soluk); font-size: .9rem; margin-left: .3rem; }
+.harfler[hidden], .harfler li[hidden] { display: none; }

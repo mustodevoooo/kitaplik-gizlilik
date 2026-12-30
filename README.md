@@ -11,6 +11,12 @@ barındırılıyor, ücretsiz.
 | `/gizlilik/` | `gizlilik/index.html` | Gizlilik Politikası — App Store ve Play Store zorunlu tutuyor |
 | `/kosullar/` | `kosullar/index.html` | Kullanım Koşulları |
 | `/destek/` | `destek/index.html` | Destek, SSS, iletişim |
+| `/kitaplar/`, `/kitap/…/` | `kitaplar/`, `kitap/` | Katalog sayfaları. **Elle düzenlemeyin**, betik üretiyor |
+
+Kitap sayfaları `kitap_uygulama` deposundan üretiliyor:
+`python3 tools/kitap_sayfalari.py <bu klasör>`. Site haritasını da yeniliyor.
+`kitap/adresler.json` silinmemeli: adreslerin aynı kalmasını sağlıyor.
+`stil.css` veya `site.js` değişince betik yeniden çalıştırılmalı.
 
 Ortak stil `stil.css` dosyasında; dört sayfa da onu kullanıyor.
 
