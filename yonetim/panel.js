@@ -442,7 +442,7 @@ async function asistanlar() {
     return h('div', { class: 'yan' }, /^https:\/\//.test(g || '') ? h('img', { src: g, alt: y.cover_url ? 'Kapak' : 'Fotoğraf', loading: 'lazy' }) : suanki(x), h('div', {}, h('b', {}, x.hedef_ad), h('div', { class: 'soluk' }, [ASISTAN[x.asistan]?.[0], x.kaynak, once(x.created_at)].filter(Boolean).join(' · ')), x.neden && h('div', {}, x.neden),
       y.yazarlar && h('div', { class: 'soluk' }, [y.yazarlar.join(', '), y.yayinevi, y.published_year, y.page_count && y.page_count + ' sayfa'].filter(Boolean).join(' · ')), !y.yazarlar && (y.page_count || y.published_year) && h('div', { class: 'soluk' }, [y.page_count && y.page_count + ' sayfa', y.published_year].filter(Boolean).join(' · ')),
       y.isbn13 && h('div', { class: 'kalin' }, 'ISBN ' + y.isbn13), (y.isbn_13 || (y.yayinevi && !y.yazarlar)) && h('div', { class: 'kalin' }, [y.isbn_13 && 'ISBN ' + y.isbn_13, y.yayinevi && y.yayinevi + (y.yeni_yayinevi ? ' (yeni)' : '')].filter(Boolean).join(' · ')),
-      m && h('div', { class: 'soluk' }, m.length > 220 ? m.slice(0, 220) + '…' : m), baglanti(y.source_url || y.image_source_url))); };
+      m && h('div', { class: 'soluk' }, m.length > 700 ? m.slice(0, 700) + '…' : m), baglanti(y.source_url || y.image_source_url))); };
   const oneri = (x) => { const o = { x };
     // Birlestirme geri alinamiyor; toplu onaya girmiyor, kendi penceresi var.
     const kutu = !x.yeni.ikiz && h('label', { class: 'sec' }, h('input', { type: 'checkbox', 'aria-label': x.hedef_ad + ' önerisini seç', onchange: (e) => { e.target.checked ? secili.set(x.id, o) : secili.delete(x.id); say(); } }));
@@ -452,8 +452,11 @@ async function asistanlar() {
   // Uzun listeler 30'ar geliyor.
   const parcali = async (durum, satir, bosMetin) => { const yer = h('div', {}), daha = h('div', { class: 'bosluk' }); let n = 0;
     const getir = async (atla) => kapakEkle(await cagir('panel_asistan_isleri', { p_durum: durum, p_ad: null, p_atla: atla }));
-    const koyL = (l) => { n += l.length; yer.append(...l.map(satir)); if (!yer.children.length) yer.append(bos(bosMetin)); daha.replaceChildren(...(l.length === 30 ? [dugme('Daha fazla', yukle)] : [])); };
-    const yukle = async () => { koyL(await getir(n)); say(); };
+    const koyL = (l) => { n += l.length; yer.append(...l.map(satir)); if (!yer.children.length) yer.append(bos(bosMetin)); daha.replaceChildren(...(l.length === 30 ? [h('div', { class: 'dugmeler' }, dugme('Daha fazla', yukle), dugme('Hepsini getir', hepsiniYukle))] : [])); };
+    const yukle = async () => { const l = await getir(n); koyL(l); say(); return l.length === 30; };
+    // Yuzlerce oneri bir kerede secilebilsin diye. Dugme bitene kadar kilitli.
+    const kilit = (e) => { for (const b of daha.querySelectorAll('button')) b.disabled = e; };
+    const hepsiniYukle = async () => { try { do kilit(true); while (await yukle()); } finally { kilit(false); } };
     koyL(await getir(0));
     return { yer, el: [yer, daha], bastan: async () => { const l = await getir(0); n = 0; yer.replaceChildren(); koyL(l); }, cikar: async (l) => { for (const e of l) { e.remove(); n--; } if (!yer.children.length) await yukle(); } }; };
   const kutu = isKutusu(yenile), bul = (k) => v.asistanlar.find((a) => a.ad === k);
