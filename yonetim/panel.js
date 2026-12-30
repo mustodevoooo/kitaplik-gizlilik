@@ -262,8 +262,8 @@ async function birlestir(m, bitti) {
 }
 // Asistanlar gece kendiliginden calisiyor ama HICBIRI sormadan yazmiyor:
 // bulduklari burada onay bekliyor, onaylanan her sey geri alinabiliyor.
-// Panelde dort asistan var; Yeni kitap asistani gecede bir kez
-// listeden 10 kitap ariyor (SQL 181), kendi karti var. Kitap asistaninin dort isi arka planda ayri
+// Panelde dort asistan var; Yeni kitap asistani her gece
+// listeden hakki yettigi kadar ariyor (SQL 182), kendi karti var. Kitap asistaninin dort isi arka planda ayri
 // calisiyor (kota ve gunluk ayri), burada sirayla tek kartta duruyor.
 const ASISTAN = {
   kunye: ['ISBN ve yayınevi', 'ISBN’in o yayınevine ait olup olmadığını da kontrol eder.'],
@@ -450,7 +450,7 @@ async function asistanlar() {
   const yeniKart = () => { const a = bul('eser'); return a && h('section', { class: 'asistan' }, h('div', { class: 'ayar' }, h('div', {}, h('h2', {}, 'Yeni kitap asistanı'), h('div', { class: 'soluk' }, 'Katalogda olmayan kitapları bulur, onaylarsan ekler.'),
     h('div', { class: 'soluk' }, [a.calisiyor && 'Şu an çalışıyor', `${a.yapildi} kitap eklendi`, a.oneri && `${a.oneri} öneri`, a.son && 'son çalışma ' + once(a.son)].filter(Boolean).join(' · ')), a.hata && h('div', { class: 'sari' }, 'Son çalışmada bir kaynak cevap vermedi, biraz sonra yeniden dene.')),
     h('div', { class: 'dugmeler' }, dugme('Rastgele kitap ekle', kutu.rastgeleSor, 'bp'), dugme('Kitap adıyla ekle', kutu.adlaSor), dugme('Yazarın kitaplarını ekle', kutu.eserSor))),
-    h('div', { class: 'ayar is' }, h('div', {}, h('b', {}, 'Her gece kendiliğinden ara'), h('div', { class: 'soluk' }, 'Tanınmış kitaplardan 10 tanesini arar, bulduklarını onayına sunar. Bakmadığın 30 öneri birikince bekler.')),
+    h('div', { class: 'ayar is' }, h('div', {}, h('b', {}, 'Her gece kendiliğinden ara'), h('div', { class: 'soluk' }, 'Tanınmış kitaplardan ücretsiz arama hakkı yettiği kadarını arar, bulduklarını onayına sunar. Bakmadığın 200 öneri birikince bekler.')),
       h('div', { class: 'dugmeler' }, h('button', { type: 'button', class: 'anahtar', role: 'switch', 'aria-checked': String(a.acik), 'aria-label': 'Yeni kitapları her gece kendiliğinden ara', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await cagir('panel_asistan_ayar', { p_ad: 'eser', p_acik: !a.acik }); await yenile(); } catch (x) { bildir(x, true); b.disabled = false; } } }, h('i'))))); };
   let oneriler = null; const [on, yapilanlar] = await Promise.all([parcali('oneri', oneri, 'Bekleyen öneri yok.'), parcali('yapildi', yapilan, 'Henüz yapılan bir iş yok.')]); oneriler = on; ozetle(); say();
   return [kutu, ozet_, yeniKart(), GRUP.map(kart), h('h2', { class: 'bosluk' }, 'Onayını bekleyenler'), cubuk_, oneriler.el, h('h2', { class: 'bosluk' }, 'Son yapılanlar'), yapilanlar.el];
