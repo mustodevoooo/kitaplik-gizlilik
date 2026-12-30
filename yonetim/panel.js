@@ -296,7 +296,7 @@ const ALAN_ADI = { isbn_13: 'ISBN', publisher_id: 'yayınevi', cover_url: 'kapak
 // adini, geriye kalan sozcukler yazar ya da kitap adini veriyor.
 const duzle = (m) => String(m).replace(/[ıİ]/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const IS_SOZU = [['guncel', /^(guncel|baski|yenibaski)/], ['kunye', /^(isbn|kunye|yayinev|yayinci)/], ['kapak', /^kapa[kg]/], ['yazar', /^(yazar|foto|resi?m|biyografi)/], ['bilgi', /^(sayfa|yil|basim|bilgi|aciklama)/], ['istek', /^(istek|istegi|istenen|barkod)/]];
-const DOLGU = /^(eksik(ler|leri|lerini|lerin|ligi|i|ini)?|butun|tum|tumunu|hepsi|hepsini|her|sey|seyi|gorsel\w*|tanitim\w*|sayi\w*|kita[pb]\w*|bul|bulun|bulsana|tamamla|tamamlayin|doldur|ekle|yap|yapsana|getir|ara|duzelt|olan|olmayan\w*|adli|icin|ve|ile|bana|lutfen|sunu|bunu|sunlari|bunlari|su|bu|kontrol|et|edin|etsin|eder|misin|bak|incele|denetle|toplu\w*|son|yeni|en|\d{1,2})$/;
+const DOLGU = /^(eksik(ler|leri|lerini|lerin|ligi|i|ini)?|butun|tum|tumunu|hepsi|hepsini|her|sey|seyi|gorsel\w*|tanitim\w*|sayi\w*|kita[pb]\w*|bul|bulun|bulsana|tamamla|tamamlayin|doldur|ekle|yap|yapsana|getir|ara|duzelt|olan|olmayan\w*|adli|icin|ve|ile|bana|lutfen|sunu|bunu|sunlari|bunlari|su|bu|kontrol|et|edin|etsin|eder|misin|bak|incele|denetle|toplu\w*|son|yeni|en|\d{1,2}|100)$/;
 function komut(metin) {
   const tirnak = /["“”«»]([^"“”«»]+)["“”«»]/.exec(metin), dis = tirnak ? metin.replace(tirnak[0], ' ') : metin;
   const soz = dis.trim().split(/\s+/).filter(Boolean), d = soz.map(duzle), isler = new Set();
@@ -315,11 +315,11 @@ const SIRA = Object.keys(ASISTAN).filter((k) => k !== 'eser'), bekle_ = (ms) => 
 const dokum = (t) => `${t.yapildi ? t.yapildi + ' tamamlandı, ' : ''}${t.oneri} öneri onayını bekliyor, ${t.bulunamadi} kayıt kaynaklarda yok.`;
 async function yaptir(plan, yaz, surer) {
   const t = { yapildi: 0, oneri: 0, bulunamadi: 0 }; let sorun = null;
-  for (const { ad, hedef, baslat } of plan) {
-    const parca = ad === 'yazar' ? 4 : 12, grup = hedef ? Array.from({ length: Math.ceil(hedef.length / parca) }, (_, i) => hedef.slice(i * parca, (i + 1) * parca)) : [null];
+  for (const { ad, hedef, baslat, surdur } of plan) {
+    const parca = ad === 'yazar' ? 4 : 12, grup = hedef ? Array.from({ length: Math.ceil(hedef.length / parca) }, (_, i) => hedef.slice(i * parca, (i + 1) * parca)) : [null, ...(surdur || [])];
     for (let g = 0; g < grup.length && surer(); g++) {
       const bul = (v) => v.asistanlar.find((x) => x.ad === ad); let a;
-      try { a = bul(baslat || await cagir('panel_asistan_calistir', { p_ad: ad, p_hedef: grup[g] })); } catch (x) { if (!/kalmadı/.test(hataMetni(x))) sorun = hataMetni(x); break; }
+      try { const v = g ? surdur && await grup[g]() : baslat; if (v?.bitti) break; a = bul(v || await cagir('panel_asistan_calistir', { p_ad: ad, p_hedef: grup[g] })); } catch (x) { if (!/kalmadı/.test(hataMetni(x))) sorun = hataMetni(x); break; }
       const once_ = a.son, bas = Date.now();
       do { yaz(`${ASISTAN[ad][0]} aranıyor. Şu ana kadar ${dokum(t)}`); await bekle_(4000); a = bul(await cagir('panel_asistanlar')); }
       while ((a.son === once_ ? Date.now() - bas < 40000 : a.calisiyor && Date.now() - bas < 170000) && surer());
@@ -350,12 +350,14 @@ function isKutusu(yenile) {
   const mesgul = () => { if (sur) throw new Error('Önceki iş sürüyor, bitmesini bekle ya da durdur.'); };
   // Hazir listeden (SQL 180) katalogda olmayanlar; hepsi oneri olarak geliyor.
   const rastgele = async (tur, adet) => {
-    mesgul(); kutu.scrollIntoView({ block: 'start' }); const ad = KITAP_TUR.find(([k]) => k === (tur || ''))[1], v = await cagir('panel_rastgele_kitap', { p_tur: tur || null, p_adet: adet });
+    // Sunucu bir kosuda en fazla 10 kitap ariyor; fazlasi onarli turlar halinde.
+    const iste = (n) => cagir('panel_rastgele_kitap', { p_tur: tur || null, p_adet: Math.min(n, 10) });
+    mesgul(); kutu.scrollIntoView({ block: 'start' }); const ad = KITAP_TUR.find(([k]) => k === (tur || ''))[1], v = await iste(adet);
     if (v.bitti) return koy(durum, p(`“${ad}” listesindeki kitapların hepsi katalogda var ya da sana daha önce soruldu. Başka bir tür seçebilirsin.`));
-    await calis([{ ad: 'eser', baslat: v }], ad);
+    await calis([{ ad: 'eser', baslat: v, surdur: Array.from({ length: Math.ceil(adet / 10) - 1 }, (_, i) => () => iste(adet - 10 * (i + 1))) }], ad);
   };
-  const rastgeleSor = () => { mesgul(); const t = h('select', {}, KITAP_TUR.map(([k, a]) => h('option', { value: k }, a))), n = h('select', {}, [5, 10].map((x) => h('option', { value: x, selected: x === 10 }, x + ' kitap')));
-    sor('Rastgele kitap ekle', [p('Tanınmış ve çok okunan kitaplardan, katalogda olmayanların Türkçe baskıları aranır. Sen onaylamadan hiçbiri eklenmez.', 'soluk'), alan('Tür', t), alan('Kaç kitap', n)], 'Kitapları bul', async () => { rastgele(t.value, +n.value).catch((e) => bildir(e, true)); }); };
+  const rastgeleSor = () => { mesgul(); const t = h('select', {}, KITAP_TUR.map(([k, a]) => h('option', { value: k }, a))), n = h('select', {}, [10, 25, 50, 100].map((x) => h('option', { value: x, selected: x === 50 }, x + ' kitap')));
+    sor('Rastgele kitap ekle', [p('Tanınmış ve çok okunan kitaplardan, katalogda olmayanların Türkçe baskıları aranır. Sen onaylamadan hiçbiri eklenmez.', 'soluk'), p('Kitaplar onar onar aranır. Bitene kadar bu sayfayı açık tut. Günlük ücretsiz arama hakkı dolarsa kendiliğinden durur.', 'soluk'), alan('Tür', t), alan('Kaç kitap', n)], 'Kitapları bul', async () => { rastgele(t.value, +n.value).catch((e) => bildir(e, true)); }); };
   // Her satir bir kitap: "Ad", "Ad - Yazar" ya da "Ad, Yazar".
   const adlaBul = async (metin) => {
     mesgul(); const l = metin.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(x) || /^(.+),\s*([^,]+)$/.exec(x); return m ? { baslik: m[1].trim(), yazar: m[2].trim() } : { baslik: x, yazar: '' }; });
@@ -391,7 +393,7 @@ function isKutusu(yenile) {
     const k = komut(metin); if (k.yasak) return koy(durum, p('Asistan silme, birleştirme ve değiştirme yapmaz. Bunları Genel sekmesinden kendin yapabilirsin.'));
     // "Rastgele 5 rus klasigi ekle", "10 kitap ekle", "populer kitap ekle"
     const sz = metin.split(/\s+/).map(duzle), rast = sz.some((x) => /^(rast?gele|populer)/.test(x)) || (k.ekle && sz.some((x) => /^(edebiyat|klasik)/.test(x)));
-    if (!/["“”«»]/.test(metin) && (rast || (k.ekle && !k.adlar.length))) { const t = KITAP_SOZU.find(([, r]) => sz.some((x) => r.test(x))), n = sz.map(Number).find((x) => x > 0); return n || t || rast ? rastgele(t?.[0], Math.min(n || 10, 10)) : rastgeleSor(); }
+    if (!/["“”«»]/.test(metin) && (rast || (k.ekle && !k.adlar.length))) { const t = KITAP_SOZU.find(([, r]) => sz.some((x) => r.test(x))), n = sz.map(Number).find((x) => x > 0); return n || t || rast ? rastgele(t?.[0], Math.min(n || 10, 100)) : rastgeleSor(); }
     if (!k.adlar.length) { const l = k.isler.length ? k.isler : k.hepsi ? SIRA : []; if (!l.length) return koy(durum, p('Ne yapılacağını anlayamadım. Hazır düğmelerden birini seç ya da bir yazar veya kitap adı yaz.')); return calis(SIRA.filter((x) => l.includes(x)).map((ad) => ({ ad })), 'İş bitti'); }
     // "İsmet Özel'in olmayan 5 kitabını ekle, varsa…": ad, ilk kesme isaretine kadar.
     if (k.ekle) { const kesme = /^\s*(?:yazar\s+)?([^'’]{3,60})['’]/i.exec(metin), l = [...(kesme ? [kesme[1].trim()] : []), ...k.adlar]; for (const a of l) if ((await cagir('panel_asistan_hedef', { p_arama: a })).some((x) => x.tur === 'yazar' && x.tam)) return eserAra({ p_ad: a }); if (l[0].split(/\s+/).length < 6) return eserAra({ p_ad: l[0] }); }
