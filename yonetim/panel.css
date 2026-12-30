@@ -50,6 +50,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .is.sifir .n{color:#a5a5ad}
 .isler{border-top:1px solid var(--m);margin-bottom:36px}
 .metin{margin:12px 0 20px;font-weight:400;font-size:17px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.metin.k{font-size:16px;margin:4px 0}
+.mesaj{margin:6px 0 22px;padding:14px 16px;border:1px solid var(--c);border-radius:12px;background:#fff;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ozet1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}.satir{min-width:0}
 .silik{text-decoration:line-through;color:var(--s)}
 dl{margin:0 0 22px}dl>div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--c)}dd{margin:0;font-weight:600}
 dl.d>div{justify-content:flex-start;border-bottom:0;border-top:1px solid var(--c);font-size:14px;padding:9px 0}dl.d dt{flex:0 0 130px;color:var(--s)}dl.d dd{font-weight:400;overflow-wrap:anywhere}

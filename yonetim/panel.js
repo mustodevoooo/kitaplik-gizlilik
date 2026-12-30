@@ -262,8 +262,8 @@ async function birlestir(m, bitti) {
 }
 // Asistanlar gece kendiliginden calisiyor ama HICBIRI sormadan yazmiyor:
 // bulduklari burada onay bekliyor, onaylanan her sey geri alinabiliyor.
-// Panelde dort asistan var; Yeni kitap asistani yalniz istenince
-// calisiyor (gece isi yok), kendi karti var. Kitap asistaninin dort isi arka planda ayri
+// Panelde dort asistan var; Yeni kitap asistani gecede bir kez
+// listeden 10 kitap ariyor (SQL 181), kendi karti var. Kitap asistaninin dort isi arka planda ayri
 // calisiyor (kota ve gunluk ayri), burada sirayla tek kartta duruyor.
 const ASISTAN = {
   kunye: ['ISBN ve yayınevi', 'ISBN’in o yayınevine ait olup olmadığını da kontrol eder.'],
@@ -447,10 +447,11 @@ async function asistanlar() {
     return h('section', { class: 'asistan' }, h('div', { class: 'ayar' }, h('div', {}, h('h2', {}, ad), h('div', { class: 'soluk' }, is), !cok_ && durumu(a[0]), acik > 0 && !tam && h('div', { class: 'soluk' }, `Her gece yalnızca ${acik} işi yapıyor. Açarsan hepsini yapar.`)),
       h('div', { class: 'dugmeler' }, dugme(cok_ ? 'Hepsini başlat' : 'Başlat', () => kutu.baslat(l)), h('span', { class: 'soluk' }, 'Her gece'), h('button', { type: 'button', class: 'anahtar', role: 'switch', 'aria-checked': String(tam), 'aria-label': ad + ', her gece çalışsın', onclick: gece }, h('i')))),
       cok_ && a.map((x, n) => h('div', { class: 'ayar is' }, h('div', {}, h('b', {}, `${n + 1}. ${ASISTAN[x.ad][0]}`), ASISTAN[x.ad][1] && h('div', { class: 'soluk' }, ASISTAN[x.ad][1]), durumu(x)), h('div', { class: 'dugmeler' }, dugme('Başlat', () => kutu.baslat([x.ad])))))); };
-  // Gece isi yok: hangi kitaplarin girecegine her seferinde sen karar veriyorsun.
   const yeniKart = () => { const a = bul('eser'); return a && h('section', { class: 'asistan' }, h('div', { class: 'ayar' }, h('div', {}, h('h2', {}, 'Yeni kitap asistanı'), h('div', { class: 'soluk' }, 'Katalogda olmayan kitapları bulur, onaylarsan ekler.'),
     h('div', { class: 'soluk' }, [a.calisiyor && 'Şu an çalışıyor', `${a.yapildi} kitap eklendi`, a.oneri && `${a.oneri} öneri`, a.son && 'son çalışma ' + once(a.son)].filter(Boolean).join(' · ')), a.hata && h('div', { class: 'sari' }, 'Son çalışmada bir kaynak cevap vermedi, biraz sonra yeniden dene.')),
-    h('div', { class: 'dugmeler' }, dugme('Rastgele kitap ekle', kutu.rastgeleSor, 'bp'), dugme('Kitap adıyla ekle', kutu.adlaSor), dugme('Yazarın kitaplarını ekle', kutu.eserSor)))); };
+    h('div', { class: 'dugmeler' }, dugme('Rastgele kitap ekle', kutu.rastgeleSor, 'bp'), dugme('Kitap adıyla ekle', kutu.adlaSor), dugme('Yazarın kitaplarını ekle', kutu.eserSor))),
+    h('div', { class: 'ayar is' }, h('div', {}, h('b', {}, 'Her gece kendiliğinden ara'), h('div', { class: 'soluk' }, 'Tanınmış kitaplardan 10 tanesini arar, bulduklarını onayına sunar. Bakmadığın 30 öneri birikince bekler.')),
+      h('div', { class: 'dugmeler' }, h('button', { type: 'button', class: 'anahtar', role: 'switch', 'aria-checked': String(a.acik), 'aria-label': 'Yeni kitapları her gece kendiliğinden ara', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await cagir('panel_asistan_ayar', { p_ad: 'eser', p_acik: !a.acik }); await yenile(); } catch (x) { bildir(x, true); b.disabled = false; } } }, h('i'))))); };
   let oneriler = null; const [on, yapilanlar] = await Promise.all([parcali('oneri', oneri, 'Bekleyen öneri yok.'), parcali('yapildi', yapilan, 'Henüz yapılan bir iş yok.')]); oneriler = on; ozetle(); say();
   return [kutu, ozet_, yeniKart(), GRUP.map(kart), h('h2', { class: 'bosluk' }, 'Onayını bekleyenler'), cubuk_, oneriler.el, h('h2', { class: 'bosluk' }, 'Son yapılanlar'), yapilanlar.el];
 }
@@ -496,11 +497,11 @@ const KONU = { hesap: 'Hesap ve giriş', kitap: 'Kitap veya yazar', hata: 'Hata 
 async function destek(bitmis) {
   const l = await cagir('panel_destek', { p_bekleyen: !bitmis });
   const isaretle = async (k, durum, cevap, m) => { await cagir('panel_destek_guncelle', { p_id: k.id, p_durum: durum, p_cevap: cevap || null }); await git('destek', bitmis); rozetler(); bildir(m); };
-  return [haplar([[false, 'Bekleyen'], [true, 'Biten']], !!bitmis, (k) => git('destek', k)), ikili(l, (k) => [uc(KONU[k.konu], once(k.created_at)), h('span', { class: 'soluk' }, k.eposta)], (k) => {
+  return [haplar([[false, 'Bekleyen'], [true, 'Biten']], !!bitmis, (k) => git('destek', k)), ikili(l, (k) => [uc(KONU[k.konu], once(k.created_at)), h('div', { class: 'ozet1' }, k.metin), h('span', { class: 'soluk' }, k.eposta)], (k) => {
     const c = cok({ value: k.cevap || '', rows: 5 });
-    return [h('h2', {}, KONU[k.konu]), p(`${k.eposta} · ${saatli(k.created_at)}`, 'soluk'), h('div', { class: 'metin k' }, k.metin), k.son_gun && !bitmis && p('Yasal talep. En geç ' + gun(k.son_gun) + ' tarihine kadar cevaplanmalı.', 'uyari'), k.konu.startsWith('veri') && !bitmis && p('İşlem yapmadan önce talebin gerçekten hesabın sahibinden geldiğini doğrula; forma herkes herhangi bir adres yazabilir.', 'soluk'),
+    return [h('h2', {}, 'Destek mesajı'), detay([['Konu', KONU[k.konu]], ['Gönderen', k.eposta], ['Tarih', saatli(k.created_at)]]), h('div', { class: 'kalin' }, 'Mesaj'), h('div', { class: 'mesaj' }, k.metin), k.son_gun && !bitmis && p('Yasal talep. En geç ' + gun(k.son_gun) + ' tarihine kadar cevaplanmalı.', 'uyari'), k.konu.startsWith('veri') && !bitmis && p('İşlem yapmadan önce talebin gerçekten hesabın sahibinden geldiğini doğrula; forma herkes herhangi bir adres yazabilir.', 'soluk'),
       k.hesap && h('div', { class: 'alt' }, dugme('Hesabına git: @' + k.hesap.kullanici, () => git('kullanici', k.hesap.kullanici))), alan('Cevabın', c),
-      h('div', { class: 'dugmeler' }, bitmis ? dugme('Yeniden aç', () => isaretle(k, 'bekliyor', null, 'Mesaj yeniden bekleyenlere alındı.')) : [dugme('Postada aç', () => { if (!c.value.trim()) throw new Error('Önce cevabını yaz.'); location.href = `mailto:${encodeURIComponent(k.eposta)}?subject=${encodeURIComponent('Kitaplık: ' + KONU[k.konu])}&body=${encodeURIComponent(c.value)}`; }, 'bp'), dugme('Cevaplandı olarak işaretle', () => isaretle(k, 'cevaplandi', c.value, 'Cevaplandı olarak işaretlendi.')), dugme('Cevapsız kapat', () => isaretle(k, 'kapandi', null, 'Mesaj kapatıldı.')), dugme('Hazır cevap', () => { c.value = 'Merhaba,\n\nMesajınız için teşekkür ederiz. Konuyu inceliyoruz, en kısa sürede size dönüş yapacağız.\n\nKitaplık'; })]),
+      h('div', { class: 'dugmeler' }, bitmis ? dugme('Yeniden aç', () => isaretle(k, 'bekliyor', null, 'Mesaj yeniden bekleyenlere alındı.')) : [dugme('Postada aç', () => { if (!c.value.trim()) throw new Error('Önce cevabını yaz.'); location.href = `mailto:${encodeURIComponent(k.eposta)}?subject=${encodeURIComponent('Kitaplık: ' + KONU[k.konu])}&body=${encodeURIComponent(`${c.value.trim()}\n\n---\n${saatli(k.created_at)} tarihli mesajınız:\n${k.metin.length > 800 ? k.metin.slice(0, 800) + '…' : k.metin}`.replace(/\r?\n/g, '\r\n'))}`; }, 'bp'), dugme('Cevaplandı olarak işaretle', () => isaretle(k, 'cevaplandi', c.value, 'Cevaplandı olarak işaretlendi.')), dugme('Cevapsız kapat', () => isaretle(k, 'kapandi', null, 'Mesaj kapatıldı.')), dugme('Hazır cevap', () => { c.value = 'Merhaba,\n\nMesajınız için teşekkür ederiz. Konuyu inceliyoruz, en kısa sürede size dönüş yapacağız.\n\nKitaplık'; })]),
       p('Cevap kendi posta uygulamandan gider, panel e-posta göndermez.', 'soluk bosluk')];
   }, bitmis ? 'Henüz biten mesaj yok.' : 'Cevap bekleyen mesaj yok.')];
 }
