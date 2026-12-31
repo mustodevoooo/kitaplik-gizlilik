@@ -274,6 +274,10 @@ async function birlestir(m, bitti) {
   const yazar = m.tur === 'yazar', o = await cagir(yazar ? 'yazar_birlestirme_onizleme' : 'eser_birlestirme_onizleme', { p_kaynak: m.kaynak, p_hedef: m.hedef });
   sor('Kayıtlar birleştirilsin mi?', [p(['Kalacak: ', h('b', {}, m.hedef_ad)]), p(['Silinecek: ', h('b', {}, m.kaynak_ad)]), liste(yazar ? [['Taşınacak eser', o.tasinan_eser], ['Etkilenecek kitap', o.etkilenen_kitap]] : [['Taşınacak baskı', o.kaynak.baskilar.length], ['Raftaki kayıt', o.kaynak.raf], ['İnceleme', o.kaynak.inceleme], ['Alıntı', o.kaynak.alinti]]), p('Bu işlem geri alınamaz.', 'uyari')], 'Birleştir', async () => { await cagir(yazar ? 'yazar_birlestir' : 'eser_birlestir', { p_kaynak: m.kaynak, p_hedef: m.hedef, ...(yazar ? {} : { p_jeton: o.jeton }) }); await bitti(); bildir('Kayıtlar birleştirildi.'); }, 'bd');
 }
+// Yazimi benzeyen yazar ve kitaplar (SQL 192). "Farkli" denen bir daha sorulmuyor.
+const AYNI_NOT = 'Adı birbirine çok benzeyen kayıtlar. Birleştirmeden önce nelerin taşınacağını görürsün.';
+const ayniKayitlar = (m, yenile) => m.length ? m.map((x) => h('div', { class: 'ayar' }, h('div', {}, h('div', { class: 'metin k' }, x.hedef_ad + '\n' + x.kaynak_ad), h('span', { class: 'soluk' }, x.tur === 'yazar' ? 'Yazar' : 'Eser')),
+  h('div', { class: 'dugmeler' }, dugme('Birleştir', () => birlestir(x, yenile)), dugme('Farklı', async () => { await cagir('panel_birlestirme_reddet', { p_anahtar: x.anahtar }); await yenile(); })))) : bos('Öneri yok.');
 // Asistanlar gun boyu kendiliginden calisiyor (SQL 191) ama HICBIRI sormadan
 // yazmiyor: bulduklari "Eksikler ve hatalar" sayfasinda onay bekliyor,
 // onaylanan her sey geri alinabiliyor. Gunluk hakkin yarisi yeni
@@ -412,7 +416,7 @@ function isKutusu(yenile) {
 // Iki sayfa ayni listeleri kullaniyor: "Asistanlar" (calistirma, yapilanlar)
 // ve "Eksikler ve hatalar" (onay bekleyen, hata, bulunamayan).
 async function asistanlar(eksikler) {
-  const [v, e] = await Promise.all([cagir('panel_asistanlar'), eksikler && cagir('panel_eksikler')]), yenile = () => git('katalog', eksikler ? 'eksik' : 'asistan'), ozet_ = p(''), b1 = h('h2', { class: 'bosluk' }), b2 = h('h2', { class: 'bosluk' });
+  const [v, e, cift] = await Promise.all([cagir('panel_asistanlar'), eksikler && cagir('panel_eksikler'), eksikler && cagir('panel_birlestirme_onerileri')]), yenile = () => git('katalog', eksikler ? 'eksik' : 'asistan'), ozet_ = p(''), b1 = h('h2', { class: 'bosluk' }), b2 = h('h2', { class: 'bosluk' });
   const ozetle = () => { const bekleyen = v.oneri + v.hatali; b1.textContent = `Onayını bekleyenler (${v.oneri})`; b2.textContent = `Bulunan hatalar (${v.hatali})`; ozet_.textContent = [v.dun_gece && `Son 24 saatte ${v.dun_gece} eksik giderildi.`, !eksikler && bekleyen > 0 && `${bekleyen} öneri onayını bekliyor.`,
     v.asistanlar.some((a) => a.acik) ? `Açık asistanlar gece gündüz çalışır. Bugünkü ücretsiz arama hakkının ${v.google} / ${v.pay} kadarı kullanıldı; hak her gün 11.00 gibi yenilenir.` : 'Bütün asistanlar kapalı. Açtığın asistan gece gündüz kendiliğinden çalışır.'].filter(Boolean).join(' '); };
   const baglanti = (u) => /^https:\/\//.test(u || '') && h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, 'Kaynağı aç');
@@ -492,6 +496,7 @@ async function asistanlar(eksikler) {
   const EK = [['isbn', 'ISBN’i olmayan kitap', e.kitap], ['yayinevi', 'Yayınevi olmayan kitap', e.kitap], ['kapak', 'Kapağı olmayan kitap', e.kitap], ['sayfa', 'Sayfa sayısı olmayan kitap', e.kitap], ['yil', 'Basım yılı olmayan kitap', e.kitap], ['tanitim', 'Tanıtımı olmayan kitap', e.kitap], ['foto', 'Fotoğrafı olmayan yazar', e.yazar], ['biyografi', 'Tanıtımı olmayan yazar', e.yazar]];
   return [ozet_, h('div', { class: 'eksikler' }, EK.map(([k, ad, t]) => h('div', {}, uc(ad, `${e[k]} / ${t}`), cubuk(t ? e[k] / t : 0)))),
     b1, bekleyen,
+    cift.length > 0 && [h('h2', { class: 'bosluk' }, `Aynı kayıt olabilir (${cift.length})`), p(AYNI_NOT, 'soluk'), ayniKayitlar(cift, yenile)],
     b2, p(`Son 30 günde ${e.denetlenen} kitabın kapağı ve sayfa sayısı kontrol edildi.`, 'soluk'), hatalar,
     h('h2', { class: 'bosluk' }, `Hiçbir kaynakta bulunamayanlar (${e.bulunamayan})`), p('Asistanlar bunlara 30 günde bir yeniden bakar. İstersen kendin tamamlayabilirsin.', 'soluk'), yoklar.el];
 }
@@ -521,7 +526,7 @@ async function katalog(ne) {
   const ac = async (k, ad) => { const l = await cagir('katalog_sagligi_liste', { p_tur: k, p_limit: 200 }), yenile = () => ac(k, ad); govde.replaceChildren(dugme('← Kataloğa dön', git_), h('h2', { class: 'bosluk' }, `${ad} (${l.length}${l.length === 200 ? '+' : ''})`), ...l.map((x) => h('button', { type: 'button', class: 'satir', onclick: async () => { try { if (x.tur === 'yazar') return await yazarFormu(x.id, yenile); const [b] = await cagir('panel_kitap_ara', { p_arama: x.kitap_id || x.id }); b ? kitapFormu(b, yenile) : bildir('Bu kayıt buradan düzenlenemiyor.', true); } catch (e) { bildir(e, true); } } }, uc(x.ad, 'Düzenle'), x.neden && h('span', { class: 'soluk' }, x.neden)))); };
   return [ust, h('div', { class: 'dugmeler alt' }, dugme('Kitap ekle', () => kitapFormu({}), 'bp'), dugme('CSV ile toplu ekle', csvEkle), dugme('Yazar ekle', yazarEkle)), alan('Katalogda ara', ara), sonuc,
     h('div', { class: 'iki esit bosluk' }, h('div', {}, h('h2', {}, 'Eksik ve şüpheli bilgiler'), EKSIK.map(([k, ad]) => h('button', { type: 'button', class: 'satir', disabled: !s[k], onclick: () => ac(k, ad).catch((x) => bildir(x, true)) }, uc(ad, String(s[k] ?? 0)), cubuk((s[k] || 0) / enb)))),
-      h('div', {}, h('h2', {}, 'Aynı kayıt olabilir'), p('Yalnızca yazım farkı olanlar önerilir. Birleştirmeden önce nelerin taşınacağını görürsün.', 'soluk'), m.length ? m.map((x) => h('div', { class: 'ayar' }, h('div', {}, h('div', { class: 'metin k' }, x.hedef_ad + '\n' + x.kaynak_ad), h('span', { class: 'soluk' }, x.tur === 'yazar' ? 'Yazar' : 'Eser')), h('div', { class: 'dugmeler' }, dugme('Birleştir', () => birlestir(x, git_)), dugme('Farklı', async () => { await cagir('panel_birlestirme_reddet', { p_anahtar: x.anahtar }); await git_(); })))) : bos('Öneri yok.')))];
+      h('div', {}, h('h2', {}, 'Aynı kayıt olabilir'), p(AYNI_NOT, 'soluk'), ayniKayitlar(m, git_)))];
 }
 
 // ------------------------------------------------------------------ duyuru
