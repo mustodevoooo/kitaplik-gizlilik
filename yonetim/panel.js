@@ -166,7 +166,7 @@ async function ozet() {
   return [h('h2', {}, 'İlgilenmen gerekenler'), h('div', { class: 'isler' },
     is(o.sikayet, 'Bekleyen şikayet', 'İncele, kaldır veya kapat', 'sikayet'), is(o.isaretli, 'İşaretlenen içerik', 'Yasaklı kelime, açık şikayet veya kısa sürede çok paylaşım', 'icerik', 'isaretli'),
     is(o.destek, 'Cevap bekleyen destek mesajı', 'Sitedeki formdan gelenler', 'destek'), is(o.veri_talebi, 'Kişisel veri talebi', o.veri_son_gun ? 'En yakın yasal süre: ' + gun(o.veri_son_gun) : 'Yasal cevap süresi 30 gün', 'destek'),
-    is(o.kitap_istegi, 'Kitap isteği', 'Barkodu okutulup bulunamayanlar', 'katalog', 'istek'), is(o.katalog_bildirimi, 'Katalog bildirimi', 'Uygulamadan bırakılan notlar', 'katalog', 'bildirim'), is(as && as.oneri + (as.hatali || 0), 'Asistan önerisi', as?.dun_gece ? `Son 24 saatte ${as.dun_gece} eksik giderildi` : 'Onayını bekleyen katalog düzeltmeleri', 'katalog', 'eksik')),
+    is(o.kitap_istegi, 'Kitap isteği', 'Barkodu okutulup bulunamayanlar', 'katalog', 'istek'), is(o.katalog_bildirimi, 'Katalog bildirimi', 'Uygulamadan bırakılan notlar', 'katalog', 'istek'), is(as && as.oneri + (as.hatali || 0), 'Asistan önerisi', as?.dun_gece ? `Son 24 saatte ${as.dun_gece} eksik giderildi` : 'Onayını bekleyen katalog düzeltmeleri', 'katalog', 'onay')),
   h('div', { class: 'iki' }, h('div', {}, h('h2', { class: 'alt' }, 'Son 7 günün paylaşımları'), sutunlar(o.hafta.map((g) => [new Date(g.gun + 'T12:00').toLocaleDateString('tr-TR', { weekday: 'short' }), g.adet]), 'Günlük paylaşım')),
     h('div', {}, h('h2', {}, 'Son 7 gün'), liste([['Toplam üye', o.uye], ['Yeni üye', o.yeni_uye], ['Uygulamayı açan', o.aktif], ['Bitirilen kitap', o.bitirilen], ['E-postasını doğrulamayan', o.yarim_kayit]])))];
 }
@@ -228,7 +228,6 @@ async function kullanicilar(ilk) {
 }
 
 // ------------------------------------------------------------------ katalog
-const EKSIK = [['kapaksiz_kitap', 'Kapağı olmayan kitap'], ['sayfasiz_kitap', 'Sayfa sayısı olmayan kitap'], ['yayinevsiz_kitap', 'Yayınevi olmayan kitap'], ['yilsiz_kitap', 'Basım yılı olmayan kitap'], ['fotosuz_yazar', 'Fotoğrafı olmayan yazar'], ['biyografisiz_yazar', 'Tanıtımı olmayan yazar'], ['mukerrer_isbn', 'Aynı ISBN iki kitapta'], ['gecersiz_isbn', 'Geçersiz ISBN'], ['supheli_sayfa', 'Şüpheli sayfa sayısı'], ['supheli_yil', 'Şüpheli yayın yılı'], ['baslikta_yazar', 'Başlığında yazar adı olan'], ['esersiz_yazar', 'Eseri olmayan yazar']];
 const isbnMi = (s) => { const d = s.replace(/\D/g, ''); return /^97[89]\d{10}$/.test(d) && [...d].reduce((t, c, i) => t + c * (i % 2 ? 3 : 1), 0) % 10 === 0 ? d : null; };
 function kitapFormu(k, bitti) {
   const yeni = !k.id, A = { baslik: gir({ value: k.baslik || '', required: true }), yazar: gir({ value: (k.yazarlar || []).join(', '), disabled: !yeni }), yayinevi: gir({ value: k.yayinevi || '' }), yil: gir({ value: k.yil ?? '', inputMode: 'numeric' }), sayfa: gir({ value: k.sayfa ?? '', inputMode: 'numeric' }), isbn: gir({ value: k.isbn13 || '', inputMode: 'numeric' }), kapak: gir({ value: k.kapak || '', type: 'url' }), aciklama: cok({ value: k.aciklama || '' }) };
@@ -279,20 +278,19 @@ const AYNI_NOT = 'Adı birbirine çok benzeyen kayıtlar. Birleştirmeden önce 
 const ayniKayitlar = (m, yenile) => m.length ? m.map((x) => h('div', { class: 'ayar' }, h('div', {}, h('div', { class: 'metin k' }, x.hedef_ad + '\n' + x.kaynak_ad), h('span', { class: 'soluk' }, x.tur === 'yazar' ? 'Yazar' : 'Eser')),
   h('div', { class: 'dugmeler' }, dugme('Birleştir', () => birlestir(x, yenile)), dugme('Farklı', async () => { await cagir('panel_birlestirme_reddet', { p_anahtar: x.anahtar }); await yenile(); })))) : bos('Öneri yok.');
 // Asistanlar gun boyu kendiliginden calisiyor (SQL 191) ama HICBIRI sormadan
-// yazmiyor: bulduklari "Eksikler ve hatalar" sayfasinda onay bekliyor,
+// yazmiyor: bulduklari "Onay bekleyenler" sekmesinde duruyor,
 // onaylanan her sey geri alinabiliyor. Gunluk hakkin yarisi yeni
-// kitaplara, yarisi eksiklere; Yeni kitap asistaninin kendi karti var. Kitap asistaninin dort isi arka planda ayri
-// calisiyor (kota ve gunluk ayri), burada sirayla tek kartta duruyor.
+// kitaplara, yarisi eksiklere. Kitap asistaninin dort isi arka planda ayri
+// calisiyor (kota ve gunluk ayri), burada tek kartin ayrintilarinda duruyor.
 const ASISTAN = {
   kunye: ['ISBN ve yayınevi', 'ISBN’in o yayınevine ait olup olmadığını da kontrol eder.'],
   guncel: ['Güncel baskı', 'Yalnızca eski baskısı olan kitaba ISBN’li ve kapaklı yeni baskı bulur, eskisi silinmez.'],
   kapak: ['Kapak', 'Önce İş Bankası baskısına, yoksa kitabın kendi yayınevine bakar.'],
   bilgi: ['Sayfa sayısı, basım yılı ve tanıtım', ''],
   yazar: ['Yazar bilgileri', ''], istek: ['İstenen kitap', ''], denetim: ['Hata denetimi', ''], eser: ['Yeni kitap', ''] };
-const GRUP = [['Kitap asistanı', 'Kitapların eksiklerini bu sırayla tamamlar.', ['kunye', 'guncel', 'kapak', 'bilgi']],
-  ['Yazar asistanı', 'Eksik yazar fotoğrafını ve tanıtımını Vikipedi’den bulur. Aynı kişi iki kez kayıtlıysa haber verir.', ['yazar']],
-  ['İstek asistanı', 'Barkodu okutulup bulunamayan kitapları bulur, onaylarsan kataloğa ekler.', ['istek']],
-  ['Hata asistanı', 'Açılmayan kapakları ve diğer baskılarla tutmayan sayfa sayılarını bulur, doğrusunu önerir.', ['denetim']]];
+const GRUP = [['Yeni kitap asistanı', 'Katalogda olmayan kitapları bulur.', ['eser']], ['Kitap asistanı', 'Kitapların eksik bilgilerini ve kapaklarını tamamlar.', ['kunye', 'guncel', 'kapak', 'bilgi']],
+  ['Yazar asistanı', 'Eksik yazar fotoğrafını ve tanıtımını Vikipedi’den bulur.', ['yazar']], ['Hata asistanı', 'Bozuk kapakları ve yanlış sayfa sayılarını bulur.', ['denetim']],
+  ['İstek asistanı', 'Kullanıcıların barkodunu okutup bulamadığı kitapları bulur.', ['istek']]];
 // `populer_kitaplar` tablosundaki turler (SQL 180).
 const KITAP_TUR = [['', 'Karışık'], ['coksatan', 'Çok satanlar ve sevilenler'], ['turk', 'Türk edebiyatı'], ['rus', 'Rus edebiyatı'], ['ingiliz', 'İngiliz ve Amerikan edebiyatı'], ['dunya', 'Dünya klasikleri'], ['kurgu', 'Bilim kurgu, fantastik, polisiye'], ['genc', 'Çocuk ve gençlik'], ['dusunce', 'Düşünce, tarih, kişisel gelişim']];
 const KITAP_SOZU = [['rus', /^rus/], ['ingiliz', /^(ingiliz|amerikan)/], ['turk', /^(turk|yerli)/], ['dunya', /^(dunya|yabanci|klasik|fransiz|alman)/], ['coksatan', /^(satan|cok|sevilen|begenilen)/], ['kurgu', /^(kurgu|bilimkurgu|fantastik|polisiye)/], ['genc', /^(cocuk|genc)/], ['dusunce', /^(dusunce|felsefe|tarih|gelisim)/]];
@@ -336,7 +334,7 @@ async function yaptir(plan, yaz, surer) {
   }
   return { ...t, sorun };
 }
-function isKutusu(yenile) {
+function isKutusu(yenile, yalin) {
   const g = gir({ placeholder: 'Örneğin: Tezer Özlü’yü tamamla', autocomplete: 'off', maxLength: 200 }), durum = h('div', { role: 'status' }), kutu = h('form', { class: 'alt' }); let sur = false;
   const calis = async (plan, ne, ek = '') => {
     sur = true; const yazi = p('Başlıyor…'), dur = dugme('Durdur', () => { sur = false; yazi.textContent = 'Durduruluyor…'; }); koy(durum, yazi, dur);
@@ -395,7 +393,7 @@ function isKutusu(yenile) {
   const kapakSor = () => { if (sur) throw new Error('Önceki iş sürüyor, bitmesini bekle ya da durdur.'); const a = gir({ placeholder: 'Örneğin: İsmet Özel', autocomplete: 'off', maxLength: 80 }); sor('Yazarın kapaklarını kontrol et', [p('Yazarın bütün kitapları kapaklarıyla listelenir. Eksik olanlar için toplu arama yapabilirsin.', 'soluk'), alan('Yazarın adı', a)], 'Kapakları göster', async () => { if (duzle(a.value).length < 3) throw new Error('Yazarın adını yaz.'); kapakKontrol(a.value.trim()).catch((e) => bildir(e, true)); }); };
   const yap = async (metin) => {
     if (sur) throw new Error('Önceki iş sürüyor, bitmesini bekle ya da durdur.'); if (!metin.trim()) return g.focus();
-    const k = komut(metin); if (k.yasak) return koy(durum, p('Asistan silme, birleştirme ve değiştirme yapmaz. Bunları Genel sekmesinden kendin yapabilirsin.'));
+    const k = komut(metin); if (k.yasak) return koy(durum, p('Asistan silme, birleştirme ve değiştirme yapmaz. Bunları Ara ve ekle sekmesinden kendin yapabilirsin.'));
     // "Rastgele 5 rus klasigi ekle", "10 kitap ekle", "populer kitap ekle"
     const sz = metin.split(/\s+/).map(duzle), rast = sz.some((x) => /^(rast?gele|populer)/.test(x)) || (k.ekle && sz.some((x) => /^(edebiyat|klasik)/.test(x)));
     if (!/["“”«»]/.test(metin) && (rast || (k.ekle && !k.adlar.length))) { const t = KITAP_SOZU.find(([, r]) => sz.some((x) => r.test(x))), n = sz.map(Number).find((x) => x > 0); return n || t || rast ? rastgele(t?.[0], Math.min(n || 10, 100)) : rastgeleSor(); }
@@ -410,15 +408,12 @@ function isKutusu(yenile) {
   };
   kutu.baslat = async (l) => { if (sur) throw new Error('Önceki iş sürüyor, bitmesini bekle ya da durdur.'); kutu.scrollIntoView({ block: 'start' }); await calis(l.map((ad) => ({ ad })), 'İş bitti'); };
   const git_ = dugme('Yap', () => yap(g.value), 'bp'); kutu.addEventListener('submit', (e) => { e.preventDefault(); git_.click(); });
-  koy(kutu, alan('Ne yapılsın?', g), h('div', { class: 'dugmeler alt' }, git_, dugme('Hepsini yap', () => yap('Hepsini yap')), dugme('Yazarın kapaklarını kontrol et', kapakSor)), durum);
+  koy(kutu, !yalin && [alan('Ne yapılsın?', g), h('div', { class: 'dugmeler alt' }, git_, dugme('Hepsini yap', () => yap('Hepsini yap')), dugme('Yazarın kapaklarını kontrol et', kapakSor))], durum);
   return kutu;
 }
-// Iki sayfa ayni listeleri kullaniyor: "Asistanlar" (calistirma, yapilanlar)
-// ve "Eksikler ve hatalar" (onay bekleyen, hata, bulunamayan).
-async function asistanlar(eksikler) {
-  const [v, e, cift] = await Promise.all([cagir('panel_asistanlar'), eksikler && cagir('panel_eksikler'), eksikler && cagir('panel_birlestirme_onerileri')]), yenile = () => git('katalog', eksikler ? 'eksik' : 'asistan'), ozet_ = p(''), b1 = h('h2', { class: 'bosluk' }), b2 = h('h2', { class: 'bosluk' });
-  const ozetle = () => { const bekleyen = v.oneri + v.hatali; b1.textContent = `Onayını bekleyenler (${v.oneri})`; b2.textContent = `Bulunan hatalar (${v.hatali})`; ozet_.textContent = [v.dun_gece && `Son 24 saatte ${v.dun_gece} eksik giderildi.`, !eksikler && bekleyen > 0 && `${bekleyen} öneri onayını bekliyor.`,
-    v.asistanlar.some((a) => a.acik) ? `Açık asistanlar gece gündüz çalışır. Bugünkü ücretsiz arama hakkının ${v.google} / ${v.pay} kadarı kullanıldı; hak her gün 11.00 gibi yenilenir.` : 'Bütün asistanlar kapalı. Açtığın asistan gece gündüz kendiliğinden çalışır.'].filter(Boolean).join(' '); };
+// Oneri, yapilan ve bulunamayan listelerinin ortak parcalari.
+// `dustu(n)`: n oneri karara baglandi. `yenile`: sayfa bastan.
+function asistanListeleri(yenile, dustu) {
   const baglanti = (u) => /^https:\/\//.test(u || '') && h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, 'Kaynağı aç');
   // Onerinin kendi gorseli yoksa kitabin SU ANKI kapagi: hangi kitap oldugu
   // ISBN'den anlasilmiyor. Altinda yaziyor ki onerilen kapak sanilmasin.
@@ -432,89 +427,119 @@ async function asistanlar(eksikler) {
     if (error) { console.warn('Kapaklar okunamadı', error); return l; }
     const m = new Map(data.map((b) => [b.id, b.cover_url])); for (const x of k) if (m.has(kitapId(x))) x.kapak = m.get(kitapId(x)); return l; };
   const icerik = (x, yapildi) => { const y = x.yeni, g = y.cover_url || y.image_url, m = y.description || y.biography, hata = x.asistan === 'denetim';
-    return h('div', { class: 'yan' }, hata && g && !yapildi && suanki(x), /^https:\/\//.test(g || '') ? hata && !yapildi ? h('div', { class: 'simdiki' }, h('img', { src: g, alt: 'Önerilen kapak', loading: 'lazy' }), 'Önerilen kapak') : h('img', { src: g, alt: y.cover_url ? 'Kapak' : 'Fotoğraf', loading: 'lazy' }) : suanki(x), h('div', {}, h('b', {}, x.hedef_ad), h('div', { class: 'soluk' }, [ASISTAN[x.asistan]?.[0], x.kaynak, once(x.created_at)].filter(Boolean).join(' · ')), x.neden && h('div', {}, x.neden),
-      y.yazarlar && h('div', { class: 'soluk' }, [y.yazarlar.join(', '), y.yayinevi, y.published_year, y.page_count && y.page_count + ' sayfa'].filter(Boolean).join(' · ')), !y.yazarlar && !hata && (y.page_count || y.published_year) && h('div', { class: 'soluk' }, [y.page_count && y.page_count + ' sayfa', y.published_year].filter(Boolean).join(' · ')),
-      y.isbn13 && h('div', { class: 'kalin' }, 'ISBN ' + y.isbn13), (y.isbn_13 || (y.yayinevi && !y.yazarlar)) && h('div', { class: 'kalin' }, [y.isbn_13 && 'ISBN ' + y.isbn_13, y.yayinevi && y.yayinevi + (y.yeni_yayinevi ? ' (yeni)' : '')].filter(Boolean).join(' · ')),
-      m && h('div', { class: 'soluk' }, m.length > 700 ? m.slice(0, 700) + '…' : m), baglanti(y.source_url || y.image_source_url))); };
+    return h('div', { class: 'yan' }, hata && g && !yapildi && suanki(x), /^https:\/\//.test(g || '') ? hata && !yapildi ? h('div', { class: 'simdiki' }, h('img', { src: g, alt: 'Önerilen kapak', loading: 'lazy' }), 'Önerilen kapak') : h('img', { src: g, alt: y.cover_url ? 'Kapak' : 'Fotoğraf', loading: 'lazy' }) : suanki(x), h('div', {}, h('b', {}, x.hedef_ad), h('div', { class: 'soluk' }, [yapildi && ASISTAN[x.asistan]?.[0], x.kaynak, once(x.created_at)].filter(Boolean).join(' · ')), x.neden && h('div', {}, x.neden),
+      y.yazarlar && h('div', { class: 'soluk' }, [y.yazarlar.join(', '), y.yayinevi, y.published_year, y.page_count && y.page_count + ' sayfa', y.isbn13 && 'ISBN ' + y.isbn13].filter(Boolean).join(' · ')), !y.yazarlar && !hata && (y.page_count || y.published_year) && h('div', { class: 'soluk' }, [y.page_count && y.page_count + ' sayfa', y.published_year].filter(Boolean).join(' · ')),
+      y.isbn13 && !y.yazarlar && h('div', { class: 'kalin' }, 'ISBN ' + y.isbn13), (y.isbn_13 || (y.yayinevi && !y.yazarlar)) && h('div', { class: 'kalin' }, [y.isbn_13 && 'ISBN ' + y.isbn_13, y.yayinevi && y.yayinevi + (y.yeni_yayinevi ? ' (yeni)' : '')].filter(Boolean).join(' · ')),
+      m && uzunYazi(m), baglanti(y.source_url || y.image_source_url))); };
   // Onay listesi. Karar verilince yalniz o satirlar gidiyor, sayfa bastan
-  // yuklenmiyor. `sayac`: ozetteki hangi sayi dusecek.
-  const onayListesi = async (p_ad, sayac, bosMetin) => {
+  // yuklenmiyor; tur bitince siradaki tur aciliyor.
+  const onayListesi = async (p_ad) => { const ekler = p_ad === 'eser' || p_ad === 'istek', ADI = ekler ? 'Ekle' : 'Uygula', TOPLU = ekler ? 'Seçilenleri ekle' : 'Seçilenleri uygula';
     const secili = new Map(); let l_ = null; const kutular = () => [...(l_?.yer.querySelectorAll('input[type=checkbox]') || [])], hepsi = h('input', { type: 'checkbox', onchange: () => { const d = hepsi.checked; for (const k of kutular()) if (k.checked !== d) k.click(); } });
-    const say = () => { uygulaD.textContent = secili.size ? `Seçilenleri uygula (${secili.size})` : 'Seçilenleri uygula'; const t = kutular().length; hepsi.checked = t > 0 && secili.size === t; cubuk_.hidden = !t; };
-    const cikar = async (l) => { for (const o of l) secili.delete(o.x.id); v[sayac] -= l.length; ozetle(); await l_.cikar(l.map((o) => o.satir)); say(); };
+    const say = () => { uygulaD.textContent = secili.size ? `${TOPLU} (${secili.size})` : TOPLU; const t = kutular().length; hepsi.checked = t > 0 && secili.size === t; cubuk_.hidden = !t; };
+    const cikar = async (l) => { for (const o of l) secili.delete(o.x.id); dustu(l.length); await l_.cikar(l.map((o) => o.satir)); say(); if (!l_.yer.querySelector('.ayar')) await yenile(); };
     const kararVer = async (l, k) => {
       const giden = []; let sorun = null, zaten = 0;
       // Beserli: sunucuyu yormadan, tek tek beklemekten cok daha hizli.
       for (let i = 0; i < l.length; i += 5) await Promise.all(l.slice(i, i + 5).map(async (o) => { try { await cagir('panel_asistan_karar', { p_id: o.x.id, p_karar: k }); giden.push(o); } catch (e) { if (/bu kayıt için geçerli değil|Kayıt bulunamadı/.test(hataMetni(e))) { zaten++; giden.push(o); } else sorun = o.x.hedef_ad + ': ' + hataMetni(e); } }));
-      const n = giden.length - zaten; if (k === 'uygula') v.dun_gece += n; await cikar(giden);
+      const n = giden.length - zaten; await cikar(giden);
       const m = [n === 1 ? (k === 'uygula' ? 'Öneri uygulandı.' : 'Kapatıldı, bir daha sorulmayacak.') : n > 1 && `${n} öneri ${k === 'uygula' ? 'uygulandı' : 'reddedildi'}.`,
         zaten > 0 && `${zaten === 1 ? 'Bir' : zaten} öneri zaten işlenmişti, listeden kaldırıldı.`].filter(Boolean).join(' ');
       if (sorun) throw new Error(`${giden.length ? m + ' ' : ''}${l.length - giden.length} öneri yapılamadı. ${sorun}`); bildir(m);
     };
     const secilenler = () => { if (!secili.size) throw new Error('Önce en az bir öneri seç.'); return [...secili.values()]; };
-    const uygulaD = dugme('Seçilenleri uygula', () => kararVer(secilenler(), 'uygula'), 'bp');
-    const cubuk_ = h('div', { class: 'toplu' }, h('label', { class: 'sec' }, hepsi, 'Hepsini seç'), h('div', { class: 'dugmeler' }, uygulaD, dugme('Seçilenleri reddet', () => { const l = secilenler(); sor('Reddedilsin mi?', p(`${l.length} öneri reddedilecek ve bir daha sorulmayacak.`), 'Reddet', () => kararVer(l, 'reddet'), 'bd'); })));
+    const uygulaD = dugme(TOPLU, () => kararVer(secilenler(), 'uygula'), 'bp');
+    const SIRALA = { hazir: [ekler ? 'Önce kapaklılar' : 'Önce en yeniler', null], ad: ['Ada göre (A-Z)', (x) => x.hedef_ad], ...(ekler && { yazar: ['Yazara göre (A-Z)', (x) => x.yeni.yazarlar?.[0] || ''] }) }; if (!SIRALA[onaySira]) onaySira = 'hazir';
+    const siralaS = h('select', { 'aria-label': 'Sıralama', class: 'f dar', onchange: async () => { onaySira = siralaS.value; siralaS.disabled = true; try { await l_.sirala(SIRALA[onaySira][1]); say(); } catch (e) { bildir(e, true); } finally { siralaS.disabled = false; } } }, Object.entries(SIRALA).map(([k, [a]]) => h('option', { value: k, selected: k === onaySira }, a)));
+    const cubuk_ = h('div', { class: 'toplu' }, h('div', { class: 'dugmeler' }, h('label', { class: 'sec' }, hepsi, 'Hepsini seç'), siralaS), h('div', { class: 'dugmeler' }, uygulaD, dugme('Seçilenleri reddet', () => { const l = secilenler(); sor('Reddedilsin mi?', p(`${l.length} öneri reddedilecek ve bir daha sorulmayacak.`), 'Reddet', () => kararVer(l, 'reddet'), 'bd'); })));
     const satir = (x) => { const o = { x }, hata = x.asistan === 'denetim', cozum = !hata || x.yeni.cover_url || x.yeni.page_count;
       // Birlestirme geri alinamiyor; toplu onaya girmiyor, kendi penceresi
       // var. Dogrusu bulunamayan hatanin da uygulanacak bir seyi yok.
       const kutu = !x.yeni.ikiz && cozum && h('label', { class: 'sec' }, h('input', { type: 'checkbox', 'aria-label': x.hedef_ad + ' önerisini seç', onchange: (e) => { e.target.checked ? secili.set(x.id, o) : secili.delete(x.id); say(); } }));
       const elle = hata && dugme('Kendin düzelt', () => kitapAc(kitapId(x), async () => { await cagir('panel_asistan_karar', { p_id: x.id, p_karar: 'reddet' }); await cikar([o]); }));
-      o.satir = h('div', { class: 'ayar' }, h('div', { class: 'secimli' }, kutu, icerik(x)), h('div', { class: 'dugmeler' }, x.yeni.ikiz ? dugme('Birleştir', () => birlestir({ tur: 'yazar', kaynak: x.hedef, kaynak_ad: x.hedef_ad, hedef: x.yeni.ikiz, hedef_ad: x.yeni.ikiz_ad }, async () => { await cagir('panel_asistan_karar', { p_id: x.id, p_karar: 'birlestirildi' }); await yenile(); }), 'bp') : cozum && dugme('Uygula', () => kararVer([o], 'uygula'), 'bp'), elle, dugme(x.yeni.ikiz ? 'Farklı kişiler' : hata ? 'Sorun yok' : 'Reddet', () => kararVer([o], 'reddet'))));
+      o.satir = h('div', { class: 'ayar' }, h('div', { class: 'secimli' }, kutu, icerik(x)), h('div', { class: 'dugmeler' }, x.yeni.ikiz ? dugme('Birleştir', () => birlestir({ tur: 'yazar', kaynak: x.hedef, kaynak_ad: x.hedef_ad, hedef: x.yeni.ikiz, hedef_ad: x.yeni.ikiz_ad }, async () => { await cagir('panel_asistan_karar', { p_id: x.id, p_karar: 'birlestirildi' }); await yenile(); }), 'bp') : cozum && dugme(ADI, () => kararVer([o], 'uygula'), 'bp'), elle, dugme(x.yeni.ikiz ? 'Farklı kişiler' : hata ? 'Sorun yok' : 'Reddet', () => kararVer([o], 'reddet'))));
       return o.satir; };
-    l_ = await parcali(async (atla) => kapakEkle(await cagir('panel_asistan_isleri', { p_durum: 'oneri', p_ad, p_atla: atla })), satir, bosMetin, say); say();
+    l_ = await parcali(async (atla) => kapakEkle(await cagir('panel_asistan_isleri', { p_durum: 'oneri', p_ad, p_atla: atla })), satir, 'Bu bölümde bekleyen öneri kalmadı.', say); if (onaySira !== 'hazir') await l_.sirala(SIRALA[onaySira][1]); say();
     return [cubuk_, l_.el];
   };
   const yapilan = (x) => h('div', { class: 'ayar' }, icerik(x, true), h('div', { class: 'dugmeler' }, x.yeni.eklendi !== false && dugme('Geri al', () => sor('Geri alınsın mı?', [p([h('b', {}, x.hedef_ad), ': ', Object.keys(x.yeni).map((k) => ALAN_ADI[k]).filter(Boolean).join(', ')]), p('Asistan bu kayda bir daha dokunmaz.', 'soluk')], 'Geri al', async () => { await cagir('panel_asistan_karar', { p_id: x.id, p_karar: 'geri_al' }); await yenile(); bildir('Geri alındı.'); }, 'bd'))));
   // Uzun listeler 30'ar geliyor.
   const parcali = async (getir, satir, bosMetin, sonra = () => {}) => { const yer = h('div', {}), daha = h('div', { class: 'bosluk' }); let n = 0;
-    const koyL = (l) => { n += l.length; yer.append(...l.map(satir)); if (!yer.children.length) yer.append(bos(bosMetin)); daha.replaceChildren(...(l.length === 30 ? [h('div', { class: 'dugmeler' }, dugme('Daha fazla', yukle), dugme('Hepsini getir', hepsiniYukle))] : [])); };
+    const koyL = (l) => { yer.append(...l.map((x, i) => Object.assign(satir(x), { x_: x, n_: n + i }))); n += l.length; if (!yer.children.length) yer.append(bos(bosMetin)); daha.replaceChildren(...(l.length === 30 ? [h('div', { class: 'dugmeler' }, dugme('Daha fazla', yukle), dugme('Hepsini getir', hepsiniYukle))] : [])); };
     const yukle = async () => { const l = await getir(n); koyL(l); sonra(); return l.length === 30; };
     // Yuzlerce oneri bir kerede secilebilsin diye. Dugme bitene kadar kilitli.
     const kilit = (e) => { for (const b of daha.querySelectorAll('button')) b.disabled = e; };
     const hepsiniYukle = async () => { try { do kilit(true); while (await yukle()); } finally { kilit(false); } };
     koyL(await getir(0));
-    return { yer, el: [yer, daha], cikar: async (l) => { for (const e of l) { e.remove(); n--; } if (!yer.children.length) await yukle(); } }; };
-  const kutu = isKutusu(yenile), bul = (k) => v.asistanlar.find((a) => a.ad === k);
-  const durumu = (a) => [h('div', { class: 'soluk' }, [a.calisiyor && 'Şu an çalışıyor', `${a.sirada} kayıt sırada`, `${a.yapildi} çözüldü`, a.oneri && `${a.oneri} öneri`, a.bulunamadi && `${a.bulunamadi} kayıt kaynaklarda yok`, a.son && 'son çalışma ' + once(a.son)].filter(Boolean).join(' · ')), a.hata && h('div', { class: 'sari' }, 'Son çalışmada bir kaynak cevap vermedi, kalanlar sonra yeniden denenecek.')];
-  const kart = ([ad, is, l]) => { const a = l.map(bul).filter(Boolean), acik = a.filter((x) => x.acik).length, tam = acik === a.length, cok_ = a.length > 1;
+    // Siralama yarim listede yaniltir; once hepsi getiriliyor.
+    const sirala = async (f) => { if (daha.children.length) await hepsiniYukle(); yer.append(...[...yer.children].filter((e) => e.x_).sort((a, b) => f ? f(a.x_).localeCompare(f(b.x_), 'tr') || a.n_ - b.n_ : a.n_ - b.n_)); };
+    return { yer, sirala, el: [yer, daha], cikar: async (l) => { for (const e of l) { e.remove(); n--; } if (!yer.children.length) await yukle(); } }; };
+  return { onayListesi, parcali, kapakEkle, yapilan, kitapAc };
+}
+// Uzun tanitim iki satir gorunuyor, istenirse aciliyor.
+function uzunYazi(m) {
+  if (m.length < 170) return h('div', { class: 'soluk' }, m);
+  const y = h('div', { class: 'soluk kisa' }, m), b = h('button', { type: 'button', class: 'yazi', onclick: () => { b.textContent = y.classList.toggle('kisa') ? 'Tamamını oku' : 'Kısalt'; } }, 'Tamamını oku');
+  return [y, b];
+}
+// Acilinca yuklenen bolum.
+const acilir = (baslik, getir) => { let y = false; const ic = h('div', {}, p('Yükleniyor…', 'bekle')); return h('details', { class: 'acilir', ontoggle: async (e) => { if (!e.currentTarget.open || y) return; y = true; try { koy(ic, await getir()); } catch (x) { y = false; koy(ic, p(hataMetni(x), 'kirmizi')); } } }, h('summary', {}, baslik), ic); };
+
+// --- Onay bekleyenler: her seferinde TEK tur, gosterilme sirasi asagidaki gibi.
+const ONAY = [['eser', 'Yeni kitaplar', 'Katalogda olmayan kitaplar. Onayladığın kataloğa eklenir.'], ['istek', 'İstenen kitaplar', 'Kullanıcıların barkodunu okutup bulamadığı kitaplar. Onayladığın kataloğa eklenir.'],
+  ['kapak', 'Kapaklar', 'Kapağı olmayan kitaplara bulunan kapaklar.'], ['kunye', 'ISBN ve yayınevi', 'ISBN’i ya da yayınevi eksik kitaplara bulunanlar.'], ['bilgi', 'Sayfa, yıl ve tanıtım', 'Kitapların eksik bilgilerine bulunanlar.'],
+  ['guncel', 'Yeni baskılar', 'Yalnızca eski baskısı olan kitaplara bulunan yeni baskılar. Eskisi silinmez.'], ['yazar', 'Yazarlar', 'Yazar fotoğrafları, tanıtımları ve iki kez kayıtlı görünen yazarlar.'],
+  ['denetim', 'Hatalar', 'Bozuk görünen kapaklar ve diğer baskılarla tutmayan sayfa sayıları.'], ['cift', 'Aynı kayıtlar', AYNI_NOT]];
+let onayTuru = null, onaySira = 'hazir';
+async function onaySayfasi(v, cift, yenile, sayac) {
+  const say = Object.fromEntries(v.asistanlar.map((a) => [a.ad, a.oneri])); say.cift = cift.length;
+  const turler = ONAY.filter(([k]) => say[k] > 0); if (!turler.length) return h('div', { class: 'bosluk' }, h('h2', {}, 'Hepsi tamam'), p('Onayını bekleyen bir şey yok. Asistanlar yeni bir şey bulunca burada görünür.', 'soluk'));
+  if (!turler.some(([k]) => k === onayTuru)) onayTuru = turler[0][0];
+  const [tur_, , not] = turler.find(([k]) => k === onayTuru), hap = haplar([], null); hap.classList.add('ince');
+  const ciz = () => { hap.replaceChildren(...haplar(turler.map(([k, ad]) => [k, `${ad} (${say[k]})`]), onayTuru, (k) => { onayTuru = k; yenile(); }).children); sayac('onay', Object.values(say).reduce((a, b) => a + b, 0)); }; ciz();
+  const L = asistanListeleri(yenile, (n) => { say[tur_] = Math.max(0, say[tur_] - n); ciz(); });
+  return [hap, p(not, 'soluk'), tur_ === 'cift' ? ayniKayitlar(cift, yenile) : await L.onayListesi(tur_)];
+}
+
+// --- Asistanlar
+async function asistanSayfasi(v, yenile) {
+  const kutu = isKutusu(yenile), bul = (k) => v.asistanlar.find((a) => a.ad === k), L = asistanListeleri(yenile, () => {}), acikN = v.asistanlar.filter((a) => a.acik).length;
+  const top = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0), son = (a) => a.map((x) => x.son).filter(Boolean).sort().pop();
+  const ayrinti = (x) => [`${x.sirada} sırada`, `${x.yapildi} tamamlandı`, x.bulunamadi && `${x.bulunamadi} bulunamadı`, x.son && 'son çalışma ' + once(x.son)].filter(Boolean).join(' · ');
+  const kart = ([ad, is, l]) => { const a = l.map(bul).filter(Boolean); if (!a.length) return null; const acik = a.filter((x) => x.acik).length, tam = acik === a.length, yeni = l[0] === 'eser', bekleyen = top(a, 'oneri');
     const ayarla = async (e) => { const b = e.currentTarget; b.disabled = true; try { for (const x of a) if (x.acik === tam) await cagir('panel_asistan_ayar', { p_ad: x.ad, p_acik: !tam }); await yenile(); } catch (x) { bildir(x, true); b.disabled = false; } };
-    return h('section', { class: 'asistan' }, h('div', { class: 'ayar' }, h('div', {}, h('h2', {}, ad), h('div', { class: 'soluk' }, is), !cok_ && durumu(a[0]), acik > 0 && !tam && h('div', { class: 'soluk' }, `Şu an yalnızca ${acik} işi kendiliğinden yapıyor. Açarsan hepsini yapar.`)),
-      h('div', { class: 'dugmeler' }, dugme(cok_ ? 'Hepsini başlat' : 'Başlat', () => kutu.baslat(l)), h('span', { class: 'soluk' }, 'Kendiliğinden'), h('button', { type: 'button', class: 'anahtar', role: 'switch', 'aria-checked': String(tam), 'aria-label': ad + ', kendiliğinden çalışsın', onclick: ayarla }, h('i')))),
-      cok_ && a.map((x, n) => h('div', { class: 'ayar is' }, h('div', {}, h('b', {}, `${n + 1}. ${ASISTAN[x.ad][0]}`), ASISTAN[x.ad][1] && h('div', { class: 'soluk' }, ASISTAN[x.ad][1]), durumu(x)), h('div', { class: 'dugmeler' }, dugme('Başlat', () => kutu.baslat([x.ad])))))); };
-  const yeniKart = () => { const a = bul('eser'); return a && h('section', { class: 'asistan' }, h('div', { class: 'ayar' }, h('div', {}, h('h2', {}, 'Yeni kitap asistanı'), h('div', { class: 'soluk' }, 'Katalogda olmayan kitapları bulur, onaylarsan ekler.'),
-    h('div', { class: 'soluk' }, [a.calisiyor && 'Şu an çalışıyor', `${a.yapildi} kitap eklendi`, a.oneri && `${a.oneri} öneri`, a.son && 'son çalışma ' + once(a.son)].filter(Boolean).join(' · ')), a.hata && h('div', { class: 'sari' }, 'Son çalışmada bir kaynak cevap vermedi, biraz sonra yeniden dene.')),
-    h('div', { class: 'dugmeler' }, dugme('Rastgele kitap ekle', kutu.rastgeleSor, 'bp'), dugme('Kitap adıyla ekle', kutu.adlaSor), dugme('Yazarın kitaplarını ekle', kutu.eserSor))),
-    h('div', { class: 'ayar is' }, h('div', {}, h('b', {}, 'Kendiliğinden ara'), h('div', { class: 'soluk' }, 'Günlük ücretsiz arama hakkının yarısı yeni kitaplara ayrılır, eksik kalmayınca hepsi buraya geçer. Bulunan tanınmış kitaplar onayına sunulur. Bakmadığın 500 kitap birikince bekler.')),
-      h('div', { class: 'dugmeler' }, h('button', { type: 'button', class: 'anahtar', role: 'switch', 'aria-checked': String(a.acik), 'aria-label': 'Yeni kitapları kendiliğinden ara', onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await cagir('panel_asistan_ayar', { p_ad: 'eser', p_acik: !a.acik }); await yenile(); } catch (x) { bildir(x, true); b.disabled = false; } } }, h('i'))))); };
-  ozetle();
-  if (!eksikler) { const yapilanlar = await parcali(async (atla) => kapakEkle(await cagir('panel_asistan_isleri', { p_durum: 'yapildi', p_ad: null, p_atla: atla })), yapilan, 'Henüz yapılan bir iş yok.');
-    return [kutu, ozet_, h('div', { class: 'dugmeler alt' }, dugme('Eksikler ve hatalar sayfasını aç', () => git('katalog', 'eksik'), v.oneri + v.hatali ? 'bp' : undefined)), yeniKart(), GRUP.map(kart), h('h2', { class: 'bosluk' }, 'Son yapılanlar'), yapilanlar.el]; }
+    const durum = [a.some((x) => x.calisiyor) ? 'Şu an çalışıyor' : son(a) && 'Son çalışma ' + once(son(a)), !yeni && (top(a, 'sirada') ? `${top(a, 'sirada')} kayıt sırada` : 'Sırada iş yok')].filter(Boolean).join(' · ');
+    return h('section', { class: 'asistan' }, h('div', { class: 'ayar' }, h('div', {}, h('b', {}, ad), h('div', {}, is), h('div', { class: 'soluk' }, durum), a.some((x) => x.hata) && h('div', { class: 'sari' }, 'Bir kaynak cevap vermedi, kendisi yeniden deneyecek.')),
+      h('div', { class: 'dugmeler' }, bekleyen > 0 && h('button', { type: 'button', class: 'yazi', onclick: () => { onayTuru = l.find((k) => bul(k)?.oneri); git('katalog', 'onay'); } }, `${bekleyen} onay bekliyor`), h('span', { class: 'soluk' }, tam ? 'Açık' : acik ? `${acik} / ${a.length} açık` : 'Kapalı'), h('button', { type: 'button', class: 'anahtar', role: 'switch', 'aria-checked': String(tam), 'aria-label': ad + ', kendiliğinden çalışsın', onclick: ayarla }, h('i')))),
+      h('details', { class: 'acilir ince' }, h('summary', {}, 'Ayrıntılar'), yeni ? [p('Bakmadığın 500 kitap birikince bekler. ' + ayrinti(a[0]).replace(/^\d+ sırada · /, ''), 'soluk'), h('div', { class: 'dugmeler' }, dugme('Şimdi kitap ekle', () => git('katalog', 'ara')))]
+        : [a.map((x) => h('div', { class: 'ayar' }, h('div', {}, a.length > 1 && h('b', {}, ASISTAN[x.ad][0]), ASISTAN[x.ad][1] && h('div', { class: 'soluk' }, ASISTAN[x.ad][1]), h('div', { class: 'soluk' }, ayrinti(x))), h('div', { class: 'dugmeler' }, dugme('Şimdi çalıştır', () => kutu.baslat([x.ad])))))])); };
+  return [h('div', { class: 'kart alt' }, h('div', { class: 'iki esit' }, h('div', {}, h('b', {}, acikN ? 'Asistanlar gece gündüz çalışıyor' : 'Bütün asistanlar kapalı'), h('div', { class: 'soluk' }, acikN ? (v.dun_gece ? `Son 24 saatte ${v.dun_gece} eksik giderildi.` : 'Buldukları önce onayına gelir.') : 'Açtığın asistan kendiliğinden çalışmaya başlar.')),
+      h('div', {}, uc('Bugünkü arama hakkı', `${v.google} / ${v.pay}`), cubuk(v.pay ? Math.min(1, v.google / v.pay) : 0), h('div', { class: 'soluk' }, 'Yarısı yeni kitaplara, yarısı eksiklere. Her gün 11.00 gibi yenilenir.')))),
+    GRUP.map(kart), h('h2', { class: 'bosluk' }, 'Asistana iş ver'), kutu,
+    acilir('Son yapılanlar', async () => (await L.parcali(async (atla) => L.kapakEkle(await cagir('panel_asistan_isleri', { p_durum: 'yapildi', p_ad: null, p_atla: atla })), L.yapilan, 'Henüz yapılan bir iş yok.')).el)];
+}
+
+// --- Eksikler: en cok eksigi olan en ustte; bos olanlar tek satirda.
+async function eksikSayfasi(yenile) {
+  const [e, s] = await Promise.all([cagir('panel_eksikler'), cagir('katalog_sagligi')]), L = asistanListeleri(yenile, () => {});
+  const EK = [['kapaksiz_kitap', 'Kapağı olmayan kitap', e.kapak, e.kitap], ['isbn', 'ISBN’i olmayan kitap', e.isbn, e.kitap], ['yayinevsiz_kitap', 'Yayınevi olmayan kitap', e.yayinevi, e.kitap], ['sayfasiz_kitap', 'Sayfa sayısı olmayan kitap', e.sayfa, e.kitap], ['yilsiz_kitap', 'Basım yılı olmayan kitap', e.yil, e.kitap], ['tanitim', 'Tanıtımı olmayan kitap', e.tanitim, e.kitap], ['fotosuz_yazar', 'Fotoğrafı olmayan yazar', e.foto, e.yazar], ['biyografisiz_yazar', 'Tanıtımı olmayan yazar', e.biyografi, e.yazar]];
+  const SUPHE = [['mukerrer_isbn', 'Aynı ISBN iki kitapta'], ['gecersiz_isbn', 'Geçersiz ISBN'], ['supheli_sayfa', 'Şüpheli sayfa sayısı'], ['supheli_yil', 'Şüpheli yayın yılı'], ['baslikta_yazar', 'Başlığında yazar adı olan'], ['esersiz_yazar', 'Eseri olmayan yazar']].map(([k, ad]) => [k, ad, s[k] || 0]);
+  // ISBN ve tanitim eksikleri sunucudaki listede yok, dogrudan okunuyor.
+  const getir = async (k) => { const sutun = { isbn: 'isbn_13', tanitim: 'description' }[k]; if (!sutun) return cagir('katalog_sagligi_liste', { p_tur: k, p_limit: 200 });
+    const { data, error } = await db.from('books').select('id, title').or(`${sutun}.is.null,${sutun}.eq.`).order('title', { ascending: true }).limit(200); if (error) throw error; return data.map((b) => ({ id: b.id, kitap_id: b.id, ad: b.title, tur: 'kitap' })); };
+  const ac = async (k, ad) => { const l = await getir(k), tekrar = () => ac(k, ad); govde.replaceChildren(dugme('← Eksiklere dön', yenile), h('h2', { class: 'bosluk' }, `${ad} (${l.length}${l.length === 200 ? '+' : ''})`), ...l.map((x) => h('button', { type: 'button', class: 'satir', onclick: async () => { try { if (x.tur === 'yazar') return await yazarFormu(x.id, tekrar); const [b] = await cagir('panel_kitap_ara', { p_arama: x.kitap_id || x.id }); b ? kitapFormu(b, tekrar) : bildir('Bu kayıt buradan düzenlenemiyor.', true); } catch (e) { bildir(e, true); } } }, uc(x.ad, 'Düzenle'), x.neden && h('span', { class: 'soluk' }, x.neden)))); };
+  const bolum = (baslik, not, l, bosMetin) => { const var_ = l.filter((x) => x[2] > 0).sort((a, b) => b[2] - a[2]), yok = l.filter((x) => !x[2]);
+    return h('div', {}, h('h2', {}, baslik), p(not, 'soluk'), var_.length ? var_.map(([k, ad, n, t]) => h('button', { type: 'button', class: 'satir', onclick: () => ac(k, ad).catch((x) => bildir(x, true)) }, uc(ad, t ? `${n} / ${t}` : String(n)), t && cubuk(n / t))) : bos(bosMetin), var_.length > 0 && yok.length > 0 && p('Sorun olmayanlar: ' + yok.map((x) => x[1].replace(/^(?!ISBN)./, (c) => c.toLocaleLowerCase('tr'))).join(', ') + '.', 'soluk bosluk')); };
   // Kaynaklarda bulunamayan: elle tamamlanabilir, asistan yine de arada bakiyor.
   const yokSatiri = (x) => h('div', { class: 'ayar' }, h('div', {}, h('b', {}, x.hedef_ad), h('div', { class: 'soluk' }, [ASISTAN[x.asistan]?.[0], x.neden, x.tekrar_at && 'yeniden bakılacak: ' + gun(x.tekrar_at)].filter(Boolean).join(' · '))),
-    h('div', { class: 'dugmeler' }, x.asistan === 'istek' ? dugme('İsteklere git', () => git('katalog', 'istek')) : dugme('Kendin tamamla', () => x.asistan === 'yazar' ? yazarFormu(x.hedef, yenile) : kitapAc(x.hedef, yenile))));
-  const [bekleyen, hatalar, yoklar] = await Promise.all([onayListesi(null, 'oneri', 'Bekleyen öneri yok.'), onayListesi('denetim', 'hatali', 'Bulunan hata yok.'), parcali((atla) => cagir('panel_bulunamayanlar', { p_atla: atla }), yokSatiri, 'Bulunamayan kayıt yok.')]);
-  const EK = [['isbn', 'ISBN’i olmayan kitap', e.kitap], ['yayinevi', 'Yayınevi olmayan kitap', e.kitap], ['kapak', 'Kapağı olmayan kitap', e.kitap], ['sayfa', 'Sayfa sayısı olmayan kitap', e.kitap], ['yil', 'Basım yılı olmayan kitap', e.kitap], ['tanitim', 'Tanıtımı olmayan kitap', e.kitap], ['foto', 'Fotoğrafı olmayan yazar', e.yazar], ['biyografi', 'Tanıtımı olmayan yazar', e.yazar]];
-  return [ozet_, h('div', { class: 'eksikler' }, EK.map(([k, ad, t]) => h('div', {}, uc(ad, `${e[k]} / ${t}`), cubuk(t ? e[k] / t : 0)))),
-    b1, bekleyen,
-    cift.length > 0 && [h('h2', { class: 'bosluk' }, `Aynı kayıt olabilir (${cift.length})`), p(AYNI_NOT, 'soluk'), ayniKayitlar(cift, yenile)],
-    b2, p(`Son 30 günde ${e.denetlenen} kitabın kapağı ve sayfa sayısı kontrol edildi.`, 'soluk'), hatalar,
-    h('h2', { class: 'bosluk' }, `Hiçbir kaynakta bulunamayanlar (${e.bulunamayan})`), p('Asistanlar bunlara 30 günde bir yeniden bakar. İstersen kendin tamamlayabilirsin.', 'soluk'), yoklar.el];
+    h('div', { class: 'dugmeler' }, x.asistan === 'istek' ? dugme('İsteklere git', () => git('katalog', 'istek')) : dugme('Kendin tamamla', () => x.asistan === 'yazar' ? yazarFormu(x.hedef, yenile) : L.kitapAc(x.hedef, yenile))));
+  return [h('div', { class: 'iki esit' }, bolum('Eksik bilgiler', 'Asistanlar bunları sırayla tamamlıyor. Üstüne basınca kayıtlar açılır.', EK, 'Eksik bilgi yok.'), bolum('Kontrol edilmesi gerekenler', `Son 30 günde ${e.denetlenen} kitabın kapağı ve sayfa sayısı da kontrol edildi.`, SUPHE, 'Şüpheli kayıt yok.')),
+    acilir(`Asistanların bulamadıkları (${e.bulunamayan})`, async () => [p('Asistanlar bunlara 30 günde bir yeniden bakar. İstersen kendin tamamlayabilirsin.', 'soluk'), (await L.parcali((atla) => cagir('panel_bulunamayanlar', { p_atla: atla }), yokSatiri, 'Bulunamayan kayıt yok.')).el])];
 }
-async function katalog(ne) {
-  const git_ = () => git('katalog', ne), ust = haplar([[undefined, 'Genel'], ['asistan', 'Asistanlar'], ['eksik', 'Eksikler ve hatalar'], ['istek', 'Kitap istekleri'], ['bildirim', 'Bildirimler']], ne, (k) => git('katalog', k));
-  if (ne === 'asistan' || ne === 'eksik') return [ust, ...await asistanlar(ne === 'eksik')];
-  if (ne === 'istek') { const { data, error } = await db.from('kitap_istekleri').select('isbn13, aciklama, created_at').eq('durum', 'acik').order('created_at', { ascending: false }).limit(200); if (error) throw error;
-    const g = new Map(); for (const x of data) { const y = g.get(x.isbn13) || { ...x, n: 0, not: [] }; y.n++; if (x.aciklama) y.not.push(x.aciklama); g.set(x.isbn13, y); }
-    const kapat = async (isbn, id) => { const { error: e } = await db.from('kitap_istekleri').update({ durum: id ? 'eklendi' : 'reddedildi', book_id: id || null, kapandi_at: new Date().toISOString() }).eq('isbn13', isbn).eq('durum', 'acik'); if (e) throw e; };
-    return [ust, g.size ? [...g.values()].map((x) => h('div', { class: 'ayar' }, h('div', {}, h('b', {}, x.isbn13), h('div', { class: 'soluk' }, [`${x.n} kişi istedi`, once(x.created_at), ...x.not].join(' · '))), h('div', { class: 'dugmeler' }, dugme('Kataloğa ekle', () => kitapFormu({ isbn13: x.isbn13 }, async () => { const [k] = await cagir('panel_kitap_ara', { p_arama: x.isbn13 }); if (k) await kapat(x.isbn13, k.id); await git_(); }), 'bp'), dugme('Kapat', async () => { await kapat(x.isbn13); await git_(); bildir('İstek kapatıldı.'); })))) : bos('Bekleyen kitap isteği yok.')]; }
-  if (ne === 'bildirim') { const { data, error } = await db.from('katalog_bildirimleri').select('id, tur, aciklama, hedef_baslik, book_id, author_id, created_at').eq('durum', 'acik').order('created_at', { ascending: false }); if (error) throw error;
-    // Tabloda dis anahtar yok (110: katalog disi kitap da bildirilebiliyor),
-    // o yuzden adlar ayri isteniyor.
-    const adlar = async (t, s, k) => { const l = [...new Set(data.map((x) => x[k]).filter(Boolean))]; if (!l.length) return new Map(); const r = await db.from(t).select('id, ' + s).in('id', l); if (r.error) throw r.error; return new Map(r.data.map((x) => [x.id, x[s]])); };
-    const [kitap, yazar] = await Promise.all([adlar('books', 'title', 'book_id'), adlar('authors', 'name', 'author_id')]);
-    const T = { kapak_yanlis: 'Kapak yanlış', kapak_yok: 'Kapak yok', yayinevi_eksik: 'Yayınevi eksik', yazar_sorunu: 'Yazar sorunu', diger: 'Diğer' };
-    return [ust, data.length ? data.map((x) => h('div', { class: 'ayar' }, h('div', {}, h('b', {}, kitap.get(x.book_id) || yazar.get(x.author_id) || x.hedef_baslik || 'Kayıt'), h('div', { class: 'soluk' }, [T[x.tur], once(x.created_at)].join(' · ')), x.aciklama && h('div', {}, x.aciklama)), h('div', { class: 'dugmeler' }, kitap.has(x.book_id) && dugme('Düzenle', async () => { const [k] = await cagir('panel_kitap_ara', { p_arama: x.book_id }); if (k) kitapFormu(k); }), yazar.has(x.author_id) && dugme('Düzenle', () => yazarFormu(x.author_id)), dugme('Çözüldü', async () => { const { error: e } = await db.from('katalog_bildirimleri').update({ durum: 'cozuldu', cozuldu_at: new Date().toISOString() }).eq('id', x.id); if (e) throw e; await git_(); })))) : bos('Açık katalog bildirimi yok.')]; }
-  const [s, m] = await Promise.all([cagir('katalog_sagligi'), cagir('panel_birlestirme_onerileri')]), enb = Math.max(1, ...EKSIK.map(([k]) => s[k] || 0)), ara = gir({ type: 'search', placeholder: 'Kitap adı, yazar veya ISBN' }), sonuc = h('div', {}); let bekle, istek = 0;
+
+// --- Ara ve ekle
+function araSayfasi(git_) {
+  const ara = gir({ type: 'search', placeholder: 'Kitap adı, yazar veya ISBN' }), sonuc = h('div', { class: 'alt' }); let bekle, istek = 0;
+  const kutu = isKutusu(() => { onayTuru = 'eser'; return git('katalog', 'onay'); }, true);
   const kitapSatiri = (k, yenile) => h('button', { type: 'button', class: 'satir', onclick: () => kitapFormu(k, yenile) }, uc(k.baslik, k.yil || ''), h('span', { class: 'soluk' }, [k.yazarlar?.join(', '), k.yayinevi].filter(Boolean).join(' · ')));
   // Yazarlar da ayni kutudan bulunuyor; uygulamadaki akilli arama.
   const yazarAra = async (m) => { if (duzle(m).length < 2) return []; const { data, error } = await db.rpc('yazar_ara', { p_sorgu: m, p_adet: 8 }).select('id, name'); if (error) throw error; return data; };
@@ -523,10 +548,39 @@ async function katalog(ne) {
   const bul = async () => { const bu = ++istek, m = ara.value.trim(), [benzer, l] = m ? await Promise.all([yazarAra(m), cagir('panel_kitap_ara', { p_arama: m })]) : [[], []], y = ilgili(m, benzer, l); if (bu !== istek) return;
     koy(sonuc, y.map((x) => h('button', { type: 'button', class: 'satir', onclick: () => yazarFormu(x.id, bul).catch((e) => bildir(e, true)) }, uc(x.name, 'Yazar'))), l.map((k) => kitapSatiri(k, bul)), m && !y.length && !l.length && bos('Buna uyan kitap ya da yazar yok.')); };
   ara.addEventListener('input', () => { clearTimeout(bekle); bekle = setTimeout(() => bul().catch((x) => bildir(x, true)), 300); });
-  const ac = async (k, ad) => { const l = await cagir('katalog_sagligi_liste', { p_tur: k, p_limit: 200 }), yenile = () => ac(k, ad); govde.replaceChildren(dugme('← Kataloğa dön', git_), h('h2', { class: 'bosluk' }, `${ad} (${l.length}${l.length === 200 ? '+' : ''})`), ...l.map((x) => h('button', { type: 'button', class: 'satir', onclick: async () => { try { if (x.tur === 'yazar') return await yazarFormu(x.id, yenile); const [b] = await cagir('panel_kitap_ara', { p_arama: x.kitap_id || x.id }); b ? kitapFormu(b, yenile) : bildir('Bu kayıt buradan düzenlenemiyor.', true); } catch (e) { bildir(e, true); } } }, uc(x.ad, 'Düzenle'), x.neden && h('span', { class: 'soluk' }, x.neden)))); };
-  return [ust, h('div', { class: 'dugmeler alt' }, dugme('Kitap ekle', () => kitapFormu({}), 'bp'), dugme('CSV ile toplu ekle', csvEkle), dugme('Yazar ekle', yazarEkle)), alan('Katalogda ara', ara), sonuc,
-    h('div', { class: 'iki esit bosluk' }, h('div', {}, h('h2', {}, 'Eksik ve şüpheli bilgiler'), EKSIK.map(([k, ad]) => h('button', { type: 'button', class: 'satir', disabled: !s[k], onclick: () => ac(k, ad).catch((x) => bildir(x, true)) }, uc(ad, String(s[k] ?? 0)), cubuk((s[k] || 0) / enb)))),
-      h('div', {}, h('h2', {}, 'Aynı kayıt olabilir'), p(AYNI_NOT, 'soluk'), ayniKayitlar(m, git_)))];
+  return [alan('Katalogda ara', ara), sonuc, h('div', { class: 'iki esit' },
+    h('div', {}, h('h2', {}, 'Asistan bulsun'), p('Bulduğu kitaplar önce onayına gelir.', 'soluk'), h('div', { class: 'dugmeler' }, dugme('Rastgele kitap ekle', kutu.rastgeleSor, 'bp'), dugme('Kitap adıyla ekle', kutu.adlaSor), dugme('Yazarın kitaplarını ekle', kutu.eserSor))),
+    h('div', {}, h('h2', {}, 'Kendin ekle'), p('Bilgileri sen yazarsın, hemen kataloğa eklenir.', 'soluk'), h('div', { class: 'dugmeler' }, dugme('Kitap ekle', () => kitapFormu({})), dugme('Yazar ekle', yazarEkle), dugme('CSV ile toplu ekle', csvEkle)))), h('div', { class: 'bosluk' }, kutu)];
+}
+
+// Bes sekme, karar bekleyen is en basta. Her bilgi TEK sekmede: ayni liste
+// ikinci bir yerde tekrarlanmiyor.
+const KATALOG = [['onay', 'Onay bekleyenler'], ['ara', 'Ara ve ekle'], ['eksik', 'Eksikler'], ['asistan', 'Asistanlar'], ['istek', 'Kullanıcı istekleri']];
+async function katalog(ne = 'onay') {
+  const git_ = () => git('katalog', ne), ust = haplar(KATALOG, ne, (k) => git('katalog', k)); ust.className = 'ust'; for (const b of ust.children) b.className = '';
+  // Telefonda seritin disinda kalan secili sekme gorunsun.
+  requestAnimationFrame(() => setTimeout(() => { const b = ust.querySelector('[aria-pressed=true]'); if (b) ust.scrollLeft = b.offsetLeft - ust.offsetLeft - 40; }, 400));
+  const sayac = (k, n) => { const i = KATALOG.findIndex((x) => x[0] === k); koy(ust.children[i], KATALOG[i][1], n > 0 && h('span', { class: 'sayi' }, String(n))); };
+  // Sekme sayilari sayfayi bekletmiyor; gelince yaziliyor.
+  const v_ = cagir('panel_asistanlar'), cift_ = cagir('panel_birlestirme_onerileri').catch((x) => { console.warn('Aynı kayıtlar okunamadı', x); return []; });
+  if (ne !== 'onay') Promise.all([v_, cift_]).then(([v, c]) => sayac('onay', v.oneri + v.hatali + c.length)).catch(() => {});
+  cagir('panel_ozet').then((o) => sayac('istek', o.kitap_istegi + o.katalog_bildirimi)).catch(() => {});
+  const istekler = async () => { const { data, error } = await db.from('kitap_istekleri').select('isbn13, aciklama, created_at').eq('durum', 'acik').order('created_at', { ascending: false }).limit(200); if (error) throw error;
+    const g = new Map(); for (const x of data) { const y = g.get(x.isbn13) || { ...x, n: 0, not: [] }; y.n++; if (x.aciklama) y.not.push(x.aciklama); g.set(x.isbn13, y); }
+    const kapat = async (isbn, id) => { const { error: e } = await db.from('kitap_istekleri').update({ durum: id ? 'eklendi' : 'reddedildi', book_id: id || null, kapandi_at: new Date().toISOString() }).eq('isbn13', isbn).eq('durum', 'acik'); if (e) throw e; };
+    return [h('h2', {}, `Kitap istekleri (${g.size})`), p('Barkodu okutulup katalogda bulunamayan kitaplar.', 'soluk'), g.size ? [...g.values()].map((x) => h('div', { class: 'ayar' }, h('div', {}, h('b', {}, x.isbn13), h('div', { class: 'soluk' }, [`${x.n} kişi istedi`, once(x.created_at), ...x.not].join(' · '))), h('div', { class: 'dugmeler' }, dugme('Kataloğa ekle', () => kitapFormu({ isbn13: x.isbn13 }, async () => { const [k] = await cagir('panel_kitap_ara', { p_arama: x.isbn13 }); if (k) await kapat(x.isbn13, k.id); await git_(); }), 'bp'), dugme('Kapat', async () => { await kapat(x.isbn13); await git_(); bildir('İstek kapatıldı.'); })))) : bos('Bekleyen kitap isteği yok.')]; };
+  const bildirimler = async () => { const { data, error } = await db.from('katalog_bildirimleri').select('id, tur, aciklama, hedef_baslik, book_id, author_id, created_at').eq('durum', 'acik').order('created_at', { ascending: false }); if (error) throw error;
+    // Tabloda dis anahtar yok (110: katalog disi kitap da bildirilebiliyor),
+    // o yuzden adlar ayri isteniyor.
+    const adlar = async (t, s, k) => { const l = [...new Set(data.map((x) => x[k]).filter(Boolean))]; if (!l.length) return new Map(); const r = await db.from(t).select('id, ' + s).in('id', l); if (r.error) throw r.error; return new Map(r.data.map((x) => [x.id, x[s]])); };
+    const [kitap, yazar] = await Promise.all([adlar('books', 'title', 'book_id'), adlar('authors', 'name', 'author_id')]);
+    const T = { kapak_yanlis: 'Kapak yanlış', kapak_yok: 'Kapak yok', yayinevi_eksik: 'Yayınevi eksik', yazar_sorunu: 'Yazar sorunu', diger: 'Diğer' };
+    return [h('h2', { class: 'bosluk' }, `Katalog bildirimleri (${data.length})`), p('Kullanıcıların kitap ve yazar sayfalarından bıraktığı notlar.', 'soluk'), data.length ? data.map((x) => h('div', { class: 'ayar' }, h('div', {}, h('b', {}, kitap.get(x.book_id) || yazar.get(x.author_id) || x.hedef_baslik || 'Kayıt'), h('div', { class: 'soluk' }, [T[x.tur], once(x.created_at)].join(' · ')), x.aciklama && h('div', {}, x.aciklama)), h('div', { class: 'dugmeler' }, kitap.has(x.book_id) && dugme('Düzenle', async () => { const [k] = await cagir('panel_kitap_ara', { p_arama: x.book_id }); if (k) kitapFormu(k); }), yazar.has(x.author_id) && dugme('Düzenle', () => yazarFormu(x.author_id)), dugme('Çözüldü', async () => { const { error: e } = await db.from('katalog_bildirimleri').update({ durum: 'cozuldu', cozuldu_at: new Date().toISOString() }).eq('id', x.id); if (e) throw e; await git_(); })))) : bos('Açık katalog bildirimi yok.')]; };
+  if (ne === 'ara') return [ust, araSayfasi(git_)];
+  if (ne === 'eksik') return [ust, await eksikSayfasi(git_)];
+  if (ne === 'asistan') return [ust, await asistanSayfasi(await v_, git_)];
+  if (ne === 'istek') return [ust, await Promise.all([istekler(), bildirimler()])];
+  return [ust, await onaySayfasi(await v_, await cift_, git_, sayac)];
 }
 
 // ------------------------------------------------------------------ duyuru
