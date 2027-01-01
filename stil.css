@@ -211,10 +211,10 @@ span.indir {
 
   /* Menü dar ekranda ikinci satıra taşıyordu. Daraltılıyor ve
      "Ana sayfa" gizleniyor: soldaki marka zaten oraya götürüyor. */
-  .ustmenu { gap: 1rem; font-size: .9rem; --kenar: 1rem; }
+  /* Logo ustte, baglantilar altta tek satir: hepsi gorunsun. */
+  .ustmenu { gap: 0 .5rem; font-size: .88rem; --kenar: 1rem; justify-content: space-between; }
+  .ustmenu .marka { flex: 0 0 100%; }
   .ustmenu a.anasayfa { display: none; }
-  /* Dort baglanti sigmiyor; Koşullar sayfa altinda duruyor. */
-  .ustmenu a[href$="kosullar/"] { display: none; }
 
   .indirler { flex-direction: column; }
 
@@ -228,7 +228,7 @@ span.indir {
 
 /* iPhone SE gibi en dar ekranlar: menu tek satirda kalsin. */
 @media (max-width: 22rem) {
-  .ustmenu { gap: .7rem; font-size: .84rem; }
+  .ustmenu { gap: 0 .3rem; font-size: .78rem; }
   .ustmenu .marka { font-size: .95rem; gap: .4rem; }
 }
 
