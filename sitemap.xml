@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://kitaplikapp.com/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://kitaplikapp.com/</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://kitaplikapp.com/destek/</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://kitaplikapp.com/gizlilik/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://kitaplikapp.com/kosullar/</loc><lastmod>2027-01-01</lastmod></url>
@@ -78,6 +78,7 @@
   <url><loc>https://kitaplikapp.com/kitap/aritmetik-iyi-kuslar-pekiyi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/arkadas-isliklari/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/arkadaslarla-sohbetler/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/artamonovlar/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/ashab-i-kehfimiz/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/asi-ruhlar/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/asiklar-delidir-ya-da-yazi-tura/</loc></url>
@@ -99,6 +100,7 @@
   <url><loc>https://kitaplikapp.com/kitap/ataturk/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/ates-gecesi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/atesten-gomlek/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/atinalilarin-devleti/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/atlari-baglayin-geceyi-burada-gecirecegiz/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/atlas/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/atomik-aliskanliklar/</loc></url>
@@ -116,12 +118,14 @@
   <url><loc>https://kitaplikapp.com/kitap/aylak-adam/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/aylaklar/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/aynadaki-yalan/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/aynanin-icinden/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/az/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/azil/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/aziz-bey-hadisesi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/aziz-nesin-ali-nesin-mektuplasmalari/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/aziz-nesin-in-anilari/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/aziz-nesin-ve-isvec-seruveni/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/aziz-sancar-in-kendi-kaleminden-hayati-ve-bilimi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/bab-i-esrar/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/baba-evi-avare-yillar/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/babalar-ve-ogullar/</loc></url>
@@ -360,6 +364,7 @@
   <url><loc>https://kitaplikapp.com/kitap/doktor-jivago/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/doktor-moreau-nun-adasi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/dokuz-bucukta-bilardo/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/dokuz-oyku/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/dokuza-kadar-on/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/dokuzuncu-hariciye-kogusu/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/dolandirici-felix-krull-un-itiraflari/</loc></url>
@@ -564,10 +569,12 @@
   <url><loc>https://kitaplikapp.com/kitap/huzur/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/huzursuzlugun-kitabi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/huzursuzluk/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/iblis-keser-1-cilt/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/icimizdeki-seytan/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/iki-gelinin-hatiralari/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/iki-sehrin-hikayesi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/iki-yesil-susamuru/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/ikinci-adam/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/ikinci-hayvan/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/iktidar-guc-sahibi-olmanin-48-yasasi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/ilahi-komedya/</loc></url>
@@ -641,6 +648,7 @@
   <url><loc>https://kitaplikapp.com/kitap/kaplicada-bir-konuk/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kaplumbagalar/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kar/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/kara-delikler/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kara-kesis/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kara-kitap/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/karabibik/</loc></url>
@@ -657,6 +665,7 @@
   <url><loc>https://kitaplikapp.com/kitap/karsi-pencere/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/karz-i-hasen/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kasagi/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/kasap-gecidi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kavak-yelleri/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kayip-agaclar-adasi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kayip-araniyor/</loc></url>
@@ -682,6 +691,7 @@
   <url><loc>https://kitaplikapp.com/kitap/kilic-yarasi-gibi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kilimanjaro-nun-karlari/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kim/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/kimi-seviyorsan-herkesin-yuzunde-onu-gorursun/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kimse/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kimsesiz-cocuk/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kinyas-ve-kayra/</loc></url>
@@ -716,6 +726,7 @@
   <url><loc>https://kitaplikapp.com/kitap/kolera-gunlerinde-ask/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/komunist-manifesto/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/konus-hafiza/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/konusmalar-konfucyus/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/konusmalar/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kopegim-charley-ile-amerika-yollarinda/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/kopru/</loc></url>
@@ -828,6 +839,7 @@
   <url><loc>https://kitaplikapp.com/kitap/muinar/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/mulksuzler/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/murtaza/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/mutlu-olma-sanati/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/mutlu-olum/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/mutlu-prens/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/mutlulugun-mimarisi/</loc></url>
@@ -838,6 +850,7 @@
   <url><loc>https://kitaplikapp.com/kitap/nasipse-adayiz/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/nazim-ustune/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/neden-bu-kadar-akilliyim/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/neden-muslumanim/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/nefes-nefese/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/neva-bulvari/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/new-york-uclemesi/</loc></url>
@@ -915,6 +928,7 @@
   <url><loc>https://kitaplikapp.com/kitap/paris-ve-londra-da-bes-parasiz/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/parma-manastiri/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/parmaksiz-salih/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/pembe-kusa-ne-oldu/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/pendname/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/pergelin-yazmaz-sivri-ucu/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/peri-bacalari/</loc></url>
@@ -964,6 +978,7 @@
   <url><loc>https://kitaplikapp.com/kitap/saf-bir-yurek/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/saf-ve-dusunceli-romanci/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/safahat/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/sagirdere/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/sahilde-kafka/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/sahnenin-disindakiler/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/saint-simon/</loc></url>
@@ -1012,6 +1027,8 @@
   <url><loc>https://kitaplikapp.com/kitap/sen-gittin-gideli/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/sen-varsin-gecede/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/senden-once-ben/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/seninle-bir-iklim-1-cilt/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/seninle-bir-iklim-2-cilt/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/serenad/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/ses-sese-karsi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/ses-ve-ofke/</loc></url>
@@ -1090,6 +1107,7 @@
   <url><loc>https://kitaplikapp.com/kitap/stoner/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/su-cilgin-turkler/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/suc-ve-ceza/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/sula/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/sultani-oldurmek/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/surgun-ve-krallik/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/surgun/</loc></url>
@@ -1190,7 +1208,12 @@
   <url><loc>https://kitaplikapp.com/kitap/uzuntuyu-birak-yasamaya-bak/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/vadideki-zambak/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/vahsetin-cagrisi/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/valerian-cilt-0-kotu-ruyalar/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/valerian-cilt-1/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/valerian-cilt-2-bin-gezegen-imparatorlugu/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/valerian-cilt-3-yildizsiz-ulke/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/vanilya-kokulu-mektuplar/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/varolmanin-dayanilmaz-agirligi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/varolmayan-sovalye/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/varolusculuk/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/ve-celige-su-verildi/</loc></url>
@@ -1265,6 +1288,7 @@
   <url><loc>https://kitaplikapp.com/kitap/yesil-peri-gecesi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/yesil-renkli-namus-gazi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/yilanlarin-ocu/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/yildirim-bolge-kadinlar-kogusu/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/yildiz-guncesi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/yol-hikayeleri/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/yol/</loc></url>
@@ -1284,6 +1308,7 @@
   <url><loc>https://kitaplikapp.com/kitap/yuzuklerin-efendisi-1-yuzuk-kardesligi/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/yuzuklerin-efendisi-3-kralin-donusu/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/yuzyillik-yalnizlik/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/zacharius-usta/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/zaman-disi-yasam/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/zaman-kaybolmaz/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/zaman-makinesi/</loc></url>
@@ -1296,6 +1321,7 @@
   <url><loc>https://kitaplikapp.com/kitap/zehra/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/zeno-nun-bilinci/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/zeyno-nun-oglu/</loc></url>
+  <url><loc>https://kitaplikapp.com/kitap/zincire-vurulmus-prometheus/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/zoraki-diplomat/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/zorba/</loc></url>
   <url><loc>https://kitaplikapp.com/kitap/zubuk/</loc></url>
