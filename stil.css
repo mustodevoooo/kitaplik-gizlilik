@@ -209,12 +209,13 @@ span.indir {
   .giris h1 { font-size: 1.9rem; }
   .giris .slogan { font-size: 1.08rem; }
 
-  /* Menü dar ekranda ikinci satıra taşıyordu. Daraltılıyor ve
-     "Ana sayfa" gizleniyor: soldaki marka zaten oraya götürüyor. */
-  /* Logo ustte, baglantilar altta tek satir: hepsi gorunsun. */
-  .ustmenu { gap: 0 .5rem; font-size: .88rem; --kenar: 1rem; justify-content: space-between; }
-  .ustmenu .marka { flex: 0 0 100%; }
-  .ustmenu a.anasayfa { display: none; }
+  /* Telefonda ustte yalniz Kitaplar ve Destek. Sozlesmeler her sayfanin
+     altinda; "Ana sayfa" yerine soldaki marka. */
+  .ustmenu { --kenar: 1rem; }
+  .ustmenu a.anasayfa,
+  .ustmenu a[href$="gizlilik/"],
+  .ustmenu a[href$="kosullar/"],
+  .ustmenu a[href$="aydinlatma/"] { display: none; }
 
   .indirler { flex-direction: column; }
 
@@ -226,10 +227,9 @@ span.indir {
   .ekranlar::-webkit-scrollbar { display: none; }
 }
 
-/* iPhone SE gibi en dar ekranlar: menu tek satirda kalsin. */
+/* iPhone SE gibi en dar ekranlar: ISBN tabloyu tasirmasin. */
 @media (max-width: 22rem) {
-  .ustmenu { gap: 0 .3rem; font-size: .78rem; }
-  .ustmenu .marka { font-size: .95rem; gap: .4rem; }
+  .kitap td { overflow-wrap: anywhere; }
 }
 
 /* Dokunmatik: alt baglantilar arasinda parmak payi. */
